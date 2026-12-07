@@ -28,7 +28,8 @@ async function loadIme(ctx) {
   return imePromise;
 }
 
-const editable = (el) => el && ((el.tagName === 'TEXTAREA') || (el.tagName === 'INPUT' && ['text', 'search', ''].includes(el.type))) && !el.readOnly && !el.disabled && !el.closest('.zhk');
+// Ô gõ pinyin (chữ Latin) không cần bàn phím chữ Hán.
+const editable = (el) => el && ((el.tagName === 'TEXTAREA') || (el.tagName === 'INPUT' && ['text', 'search', ''].includes(el.type))) && !el.readOnly && !el.disabled && !el.closest('.zhk') && !el.classList.contains('py-input');
 
 export function initZhKeyboard(ctx) {
   let target = null;
@@ -87,20 +88,47 @@ export function initZhKeyboard(ctx) {
   function open() { remember(); panel.classList.remove('hidden'); fab.classList.add('hidden'); pyIn.value = ''; paint(); pyIn.focus(); }
   function close() { panel.classList.add('hidden'); if (target) { target.focus(); try { target.setSelectionRange(sel[0], sel[1]); } catch { /* bỏ qua */ } } }
   fab.addEventListener('pointerdown', (e) => e.preventDefault()); // giữ con trỏ ở ô đang gõ
-  const fabMoved = draggable(fab, fab, 'zhk-fab-pos');
-  fab.addEventListener('click', () => { if (!fabMoved()) open(); });
+  fab.addEventListener('click', () => open());
+  // Nút 中 nằm trong ô đang gõ, sát mép phải (ô nhiều dòng: góc trên bên phải); chừa chỗ để chữ không chạy dưới nút.
+  let padded = null;
+  const unpad = () => { if (padded) { padded.el.style.paddingRight = padded.old; padded = null; } };
+  const placeFab = () => {
+    if (!target || fab.classList.contains('hidden')) return;
+    const r = target.getBoundingClientRect();
+    if (!r.width || r.bottom < 0 || r.top > innerHeight) { fab.style.visibility = 'hidden'; return; }
+    const size = Math.max(28, Math.min(36, r.height - 10));
+    const multi = target.tagName === 'TEXTAREA' && r.height > 60;
+    Object.assign(fab.style, {
+      visibility: '', width: `${size}px`, height: `${size}px`, fontSize: `${Math.round(size * 0.55)}px`,
+      left: `${r.right - size - 6}px`, top: `${multi ? r.top + 6 : r.top + (r.height - size) / 2}px`,
+    });
+  };
+  const showFab = () => {
+    if (padded?.el !== target) {
+      unpad();
+      const pr = parseFloat(getComputedStyle(target).paddingRight) || 0;
+      if (pr < 44) { padded = { el: target, old: target.style.paddingRight }; target.style.paddingRight = '46px'; }
+    }
+    fab.classList.remove('hidden');
+    placeFab();
+  };
+  const hideFab = () => { fab.classList.add('hidden'); unpad(); };
+  window.addEventListener('scroll', placeFab, true);
+  window.addEventListener('resize', placeFab);
+  globalThis.visualViewport?.addEventListener('resize', placeFab);
+  document.addEventListener('input', (e) => { if (e.target === target) placeFab(); });
   draggable(panel, grip, 'zhk-panel-pos');
 
   document.addEventListener('focusin', (e) => {
-    if (editable(e.target)) { target = e.target; remember(); if (panel.classList.contains('hidden')) fab.classList.remove('hidden'); }
+    if (editable(e.target)) { target = e.target; remember(); if (panel.classList.contains('hidden')) showFab(); }
   });
   document.addEventListener('focusout', (e) => {
     if (!editable(e.target)) return;
     remember();
-    setTimeout(() => { if (!editable(document.activeElement) && !panel.contains(document.activeElement)) fab.classList.add('hidden'); }, 150);
+    setTimeout(() => { if (!editable(document.activeElement) && !panel.contains(document.activeElement)) hideFab(); }, 150);
   });
   for (const ev of ['keyup', 'click', 'select']) document.addEventListener(ev, (e) => { if (e.target === target) remember(); });
-  window.addEventListener('hashchange', () => { panel.classList.add('hidden'); fab.classList.add('hidden'); target = null; });
+  window.addEventListener('hashchange', () => { panel.classList.add('hidden'); hideFab(); target = null; });
 }
 
 /** Kéo-thả phần tử cố định (position: fixed) bằng tay cầm; nhớ vị trí. Trả về hàm cho biết lần bấm vừa rồi có kéo hay không. */

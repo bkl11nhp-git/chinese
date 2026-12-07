@@ -615,9 +615,7 @@ body.focus-mode .page-wave { display: none; }
 .spinner.sm { width: 14px; height: 14px; border-width: 2px; border-color: var(--line-strong); border-top-color: var(--accent); }
 
 /* ---------- Bàn phím tiếng Trung nổi ---------- */
-.zhk-fab { position: fixed; right: 14px; bottom: calc(var(--tabbar-h) + 30px + env(safe-area-inset-bottom)); z-index: 60; width: 48px; height: 48px; border-radius: 16px; border: 0; background: var(--accent-fill); color: #fff; font-size: 24px; display: grid; place-items: center; box-shadow: 0 8px 22px color-mix(in srgb, var(--accent) 40%, transparent); cursor: pointer; animation: fab-in .3s var(--ease-spring) both; }
-body.focus-mode .zhk-fab { bottom: calc(96px + env(safe-area-inset-bottom)); }
-@media (min-width: 900px) { .zhk-fab { bottom: 24px; } }
+.zhk-fab { position: fixed; z-index: 60; width: 34px; height: 34px; padding: 0; border-radius: 10px; border: 0; background: var(--accent-fill); color: #fff; font-size: 19px; line-height: 1; display: grid; place-items: center; box-shadow: 0 3px 10px color-mix(in srgb, var(--accent) 35%, transparent); cursor: pointer; animation: fab-in .2s var(--ease-spring) both; }
 .zhk-fab.hidden, .zhk.hidden { display: none; }
 .zhk { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 61; width: min(560px, calc(100vw - 16px)); padding: 10px; border-radius: 20px; background: var(--glass-strong); border: 1px solid var(--glass-border); box-shadow: 0 16px 40px rgba(60, 20, 30, .22); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); display: grid; gap: 8px; }
 .zhk-top { display: flex; gap: 6px; }
