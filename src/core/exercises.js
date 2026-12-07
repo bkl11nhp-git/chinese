@@ -75,13 +75,28 @@ export function shuffle(arr, rand = Math.random) {
   return a;
 }
 
-/** Lấy n phần tử khác `exclude` theo khóa. */
-function distractors(pool, correct, key, n, rand) {
+/** Tên riêng (người, địa danh): Yamamoto, Bắc Kinh… */
+export const isProperName = (c) => /tên riêng/.test(`${c.pos || ''};${c.tags || ''}`);
+/** Loại từ chính (từ đầu tiên của cột pos): “danh từ, lượng từ” → “danh từ”. */
+const mainPos = (c) => String(c.pos || '').split(/[,;]/)[0].trim();
+
+/**
+ * Lấy n phương án nhiễu khác đáp án theo khóa.
+ * Tên riêng chỉ làm nhiễu cho tên riêng (không để “Yamamoto” lẫn vào câu hỏi “nước Mỹ”),
+ * ưu tiên cùng loại từ, thiếu mới lấy loại khác.
+ */
+export function distractors(pool, correct, key, n, rand) {
+  const name = isProperName(correct);
+  const pos = mainPos(correct);
+  const same = pool.filter((c) => isProperName(c) === name);
+  const tiers = [same.filter((c) => pos && mainPos(c) === pos), same, name ? pool : []];
   const seen = new Set([correct[key]]);
   const out = [];
-  for (const c of shuffle(pool, rand)) {
-    if (out.length >= n) break;
-    if (!seen.has(c[key])) { seen.add(c[key]); out.push(c[key]); }
+  for (const tier of tiers) {
+    for (const c of shuffle(tier, rand)) {
+      if (out.length >= n) return out;
+      if (c[key] && !seen.has(c[key])) { seen.add(c[key]); out.push(c[key]); }
+    }
   }
   return out;
 }

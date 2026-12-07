@@ -1,6 +1,7 @@
 // Màn hình Hôm nay (mục 9.1): vòng mục tiêu phút học, lộ trình gợi ý trong ngày (bài + kỹ năng), bài đang học, tuần này.
 // Không có thông báo trách móc khi bỏ ngày.
 
+import { journalLink } from '../journal/journal.js';
 import { h, mount } from '../../ui/dom.js';
 import { icon, badgeIcon } from '../../ui/icons.js';
 import { newLearnedToday, timeTotals, streak, formatDuration, startOfDay } from '../../core/stats.js';
@@ -77,7 +78,8 @@ export async function render(root, ctx) {
         h('section', { class: 'card px-box week-card' },
           h('div', { class: 'row between nowrap' },
             h('div', {}, h('div', { class: 'q-type' }, 'Tuần này'), h('strong', { class: 'week-total' }, `${formatDuration(totals.week)} · ${doneLessons}/${data.lessons.length} bài xong`))),
-          h('div', { class: 'week-strip' }, weekDays(sessions, now)))),
+          h('div', { class: 'week-strip' }, weekDays(sessions, now))),
+        journalLink(events, totals.today / 60000)),
       roadmap));
 }
 

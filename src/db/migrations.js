@@ -17,6 +17,8 @@ export const MIGRATIONS = {
   2(db) { createStores(db, 2); },
   // v3: siêu dữ liệu đồng bộ.
   3(db) { createStores(db, 3); },
+  // v4: nhật ký học tập.
+  4(db) { createStores(db, 4); },
 };
 
 export function runMigrations(db, oldVersion, newVersion, tx) {

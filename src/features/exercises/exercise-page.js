@@ -1,22 +1,23 @@
 // #/exercise/L01: luyện tập của một bài (phản hồi ngay sau mỗi câu).
 
 import { h, mount } from '../../ui/dom.js';
-import { focusShell } from '../../ui/focus.js';
+import { focusShell, returnTarget } from '../../ui/focus.js';
 import { cue } from '../../ui/feedback.js';
 import { relatedCardIds } from '../../core/exercises.js';
 import { exerciseRunner, lessonExercises } from './runner.js';
 import { resultView, reviewWords, answerList } from './result-view.js';
 import { recordAnswer } from './record.js';
 import { startOrResume, resumeOpts, clearResume } from './resume.js';
+import { loadPictures } from '../pictures/pictures.js';
 
 export async function render(root, ctx, { params }) {
   const data = await ctx.loadAll();
   const lesson = data.lessons.find((l) => l.id === params.id);
   if (!lesson) { mount(root, h('p', {}, 'Không tìm thấy bài.')); return; }
-  const { exercises, lessonCards } = lessonExercises(lesson, data, { limit: 12 });
+  const { exercises, lessonCards } = lessonExercises(lesson, data, { limit: 12, pics: (await loadPictures())?.words });
   if (!exercises.length) { mount(root, h('p', {}, 'Bài này chưa có bài tập.')); return; }
 
-  const back = `lesson/${encodeURIComponent(lesson.id)}`;
+  const back = returnTarget(`lesson/${encodeURIComponent(lesson.id)}`);
   const tracker = ctx.startTracking({ kind: 'exercise' });
   const shell = focusShell({ onClose: () => ctx.navigate(back) });
   mount(root, shell.el);

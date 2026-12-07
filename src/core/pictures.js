@@ -50,6 +50,26 @@ export function picDistractors(pics, c, pool, k = 3, rand = Math.random, near = 
 const HAN = /^[㐀-鿿]+$/;
 
 /**
+ * Câu hỏi hình cho một bài (xen vào bài luyện của bài): lần lượt hình → chọn chữ, chữ → chọn hình.
+ * cards: từ của bài; pool: kho từ lấy nhiễu.
+ */
+export function lessonPictureQuiz(cards, pool, pics, { n = 4, rand = Math.random, lessonId = null } = {}) {
+  if (!pics) return [];
+  const has = (c) => c?.hanzi && c.meaning && picOf(pics, c.hanzi);
+  const words = shuffle(cards.filter(has), rand).slice(0, n);
+  const poolW = pool.filter(has);
+  const out = [];
+  words.forEach((c, i) => {
+    const o = picDistractors(pics, c, poolW, 3, rand, cards.filter(has));
+    if (o.length < 2) return;
+    const options = shuffle([c, ...o], rand).map((x) => x.hanzi);
+    const base = { id: `auto-pic-${c.id}-${i % 2 ? 'p' : 'w'}`, lesson_id: lessonId ?? c.lesson_id, type: 'choose', answer: c.hanzi, options, card_ids: [c.id], explanation: `${c.hanzi} (${c.pinyin}): ${c.meaning}`, auto: true };
+    out.push(i % 2 ? { ...base, prompt: c.hanzi, speak: c.hanzi, optionPics: true } : { ...base, prompt: '', pic: c.hanzi });
+  });
+  return out;
+}
+
+/**
  * Bộ câu "Học với hình ảnh": hình → chữ, chữ → hình, nghe → hình, hình → viết, hình → nói, hình → đặt câu,
  * chuỗi hình → ghép câu, tranh bài học → câu phù hợp.
  * scenes: [{ id, title, title_vi }] bài có tranh; lines: [{ zh, vi, tokens }].

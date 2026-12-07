@@ -1,6 +1,6 @@
 // Luyện tập theo kỹ năng: tạo bộ câu hỏi từ từ vựng và câu trong bài khóa. Hàm thuần.
 
-import { shuffle } from './exercises.js';
+import { shuffle, distractors } from './exercises.js';
 import { freewriteQ } from './recall.js';
 import { buildComposeChars } from './decomp.js';
 import { buildPictureSet } from './pictures.js';
@@ -16,7 +16,7 @@ export const SKILLS = [
   { id: 'typing', label: 'Gõ pinyin', desc: 'Nhìn chữ, gõ cách đọc', icon: 'keyboard', tone: 'navy' },
   { id: 'sentence', label: 'Ghép câu', desc: 'Sắp xếp từ thành câu đúng ngữ pháp', icon: 'blocks', tone: 'teal' },
   { id: 'write', label: 'Viết chữ', desc: 'Tự viết từ nghĩa, pinyin hoặc âm nghe', icon: 'pencil', tone: 'orange' },
-  { id: 'translate', label: 'Luyện dịch', desc: 'Dịch Việt – Trung, viết từng chữ vào ô', icon: 'grid', tone: 'red' },
+  { id: 'translate', label: 'Luyện dịch', desc: 'Dịch Việt – Trung: gõ pinyin hoặc viết tay', icon: 'grid', tone: 'red' },
   { id: 'compose', label: 'Viết câu', desc: 'Dịch câu và tự đặt câu với từ đã học', icon: 'lessons', tone: 'green' },
   { id: 'parts', label: 'Cấu tạo chữ', desc: 'Ghép bộ thủ, thành phần thành chữ', icon: 'radical', tone: 'purple' },
 ];
@@ -107,6 +107,34 @@ export function gradePinyin(typed, pinyin) {
   return t !== '' && pinyinAnswers(pinyin).includes(t);
 }
 
+/**
+ * Chấm pinyin cả câu theo từng âm tiết (bỏ qua dấu thanh, khoảng trắng, dấu câu).
+ * syllables: pinyin từng chữ của đáp án. Gõ có dấu cách thì so từng từ theo vị trí; không có thì dò lần lượt.
+ * → { ok, marks: [true|false theo từng âm tiết], passed }
+ */
+export function gradePinyinSentence(typed, syllables) {
+  const want = syllables.map(normalizePinyin);
+  const marks = new Array(want.length).fill(false);
+  const tokens = String(typed || '').trim().split(/[\s,，.。?？!！]+/).map(normalizePinyin).filter(Boolean);
+  if (tokens.length === want.length) tokens.forEach((t, i) => { marks[i] = t === want[i]; });
+  else {
+    // Gõ liền hoặc tách theo từ (wo xing zhang / woxingzhang): dò từ trái sang phải.
+    let rest = normalizePinyin(typed);
+    want.forEach((w, i) => {
+      if (rest.startsWith(w)) { marks[i] = true; rest = rest.slice(w.length); }
+      else {
+        // Sai một âm: bỏ qua đúng số chữ của âm tiết đúng để các âm sau vẫn so được.
+        const next = want[i + 1];
+        const at = next ? rest.indexOf(next, 1) : -1;
+        rest = at > 0 && at <= w.length + 2 ? rest.slice(at) : rest.slice(w.length);
+      }
+    });
+  }
+  const passed = marks.filter(Boolean).length;
+  const whole = normalizePinyin(typed) === want.join('');
+  return { ok: whole || passed === want.length, marks: whole ? marks.map(() => true) : marks, passed: whole ? want.length : passed };
+}
+
 /** Phương án nhiễu cho thanh điệu: đổi dấu thanh của một âm tiết (hoặc bỏ dấu → thanh nhẹ). */
 export function toneVariants(pinyin, n = 3, rand = Math.random) {
   const chars = [...String(pinyin).normalize('NFD')];
@@ -131,13 +159,7 @@ export function toneVariants(pinyin, n = 3, rand = Math.random) {
 const usableCard = (c) => c && c.hanzi && c.meaning && c.pinyin && !/^\(/.test(c.meaning) && !/\//.test(c.pinyin);
 
 function pickOthers(pool, exclude, key, n, rand) {
-  const seen = new Set([exclude[key]]);
-  const out = [];
-  for (const c of shuffle(pool, rand)) {
-    if (out.length >= n) break;
-    if (c !== exclude && c[key] && !seen.has(c[key])) { seen.add(c[key]); out.push(c[key]); }
-  }
-  return out;
+  return distractors(pool.filter((c) => c !== exclude), exclude, key, n, rand);
 }
 
 /**
@@ -145,7 +167,7 @@ function pickOthers(pool, exclude, key, n, rand) {
  * @param {{cards:Array, pool:Array, lines:Array<{zh,vi,tokens?}>, rand?:Function, n?:number}} src
  *   cards: từ trong phạm vi luyện; pool: kho để lấy phương án nhiễu; lines: câu bài khóa trong phạm vi.
  */
-export function buildSkillSet(skill, { cards = [], pool = cards, lines = [], pairs = [], rand = Math.random, n = 10, decomp = null, order = null, qaWordShare = 0.3, pics = null, scenes = [], allScenes = scenes, sentences = [] }) {
+export function buildSkillSet(skill, { cards = [], pool = cards, lines = [], pairs = [], rand = Math.random, n = 10, decomp = null, order = null, qaWordShare = 0.3, pics = null, scenes = [], allScenes = scenes, sentences = [], translateMode = 'hand', pinyinOf = null }) {
   // order(arr, kind): thứ tự ưu tiên chọn ('word' | 'line' | 'pair'); mặc định xáo ngẫu nhiên.
   const ord = order || ((a) => shuffle(a, rand));
   const words = cards.filter(usableCard);
@@ -162,7 +184,16 @@ export function buildSkillSet(skill, { cards = [], pool = cards, lines = [], pai
   if (skill === 'picture') {
     out.push(...buildPictureSet({ cards, pool, lines: shortLines, scenes, allScenes, pics, rand, n, order }));
   } else if (skill === 'translate') {
-    for (const s of ord(sentences, 'line').slice(0, Math.min(n, 8))) out.push({ type: 'boxes', prompt: s.vi, answer: s.zh, speak: s.zh, grammar: s.grammar, explanation: '' });
+    // Chế độ: 'hand' viết tay từng chữ, 'py' gõ pinyin cả câu, 'both' gõ pinyin hết lượt rồi viết tay lại đúng các câu đó.
+    const mode = pinyinOf ? translateMode : 'hand';
+    const picked = ord(sentences, 'line').slice(0, Math.min(n, mode === 'both' ? 5 : 8));
+    const hand = (s) => ({ type: 'boxes', prompt: s.vi, answer: s.zh, speak: s.zh, grammar: s.grammar, explanation: '' });
+    const py = (s) => {
+      const pys = pinyinOf(s.zh);
+      const chars = [...s.zh].map((ch, i) => ({ ch, py: pys[i] || '' })).filter((x) => x.py);
+      return { type: 'pysent', prompt: s.vi, zh: s.zh, chars, answer: chars.map((x) => x.py).join(' '), speak: s.zh, grammar: s.grammar, explanation: s.zh };
+    };
+    out.push(...(mode === 'py' ? picked.map(py) : mode === 'both' ? [...picked.map(py), ...picked.map(hand)] : picked.map(hand)));
   } else if (skill === 'vocab') {
     for (const [i, c] of pickWords(n).entries()) {
       if (i % 2) choose(`Chữ nào nghĩa là “${c.meaning}”?`, c.hanzi, pickOthers(poolWords, c, 'hanzi', 3, rand), { card_ids: [c.id], explanation: `${c.hanzi} (${c.pinyin}): ${c.meaning}` });
@@ -226,7 +257,7 @@ export function buildSkillSet(skill, { cards = [], pool = cards, lines = [], pai
       out.push({ type: 'speak', prompt: 'Đọc to câu này', target: l.zh, meaning: l.vi });
     }
   }
-  return shuffle(out, rand).slice(0, n + 1).map((q, i) => ({ id: `p-${skill}-${i}`, ...q }));
+  return (skill === 'translate' ? out : shuffle(out, rand)).slice(0, n + 1).map((q, i) => ({ id: `p-${skill}-${i}`, ...q }));
 }
 
 // ---------------------------------------------------------------- hỏi đáp

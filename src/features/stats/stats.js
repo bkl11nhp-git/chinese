@@ -81,7 +81,8 @@ export async function render(root, ctx) {
   const tile = (v, l, ic, href) => h(href ? 'a' : 'div', { class: ['tile', 'px-box', href ? 'tile-link' : ''], href }, h('div', { class: 'tile-ic' }, icon(ic)), h('div', { class: 'value' }, v), h('div', { class: 'label' }, l));
 
   mount(root,
-    h('div', { class: 'large-title' }, h('div', {}, h('div', { class: 'sub' }, 'Tiến độ của bạn'), h('h1', {}, 'Thống kê'))),
+    h('div', { class: 'large-title' }, h('div', {}, h('div', { class: 'sub' }, 'Tiến độ của bạn'), h('h1', {}, 'Thống kê')),
+      h('a', { class: 'btn tinted', href: '#/journal' }, icon('notebook'), 'Nhật ký')),
     h('div', { class: 'stats-layout' },
       h('div', { class: 'stats-left' }, h('section', { class: 'hero px-box stats-hero' },
         h('div', { class: 'row nowrap', style: { gap: '18px', alignItems: 'center' } },

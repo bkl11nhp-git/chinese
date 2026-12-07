@@ -4,7 +4,7 @@
 import { h, mount } from '../../ui/dom.js';
 import { icon } from '../../ui/icons.js';
 import { speak, chineseVoice, stopSpeak } from '../../ui/speech.js';
-import { shuffle } from '../../core/exercises.js';
+import { shuffle, isProperName } from '../../core/exercises.js';
 import { freshOrder, markSeen } from '../../core/variety.js';
 import { flashText, bump } from '../../ui/feedback.js';
 
@@ -137,7 +137,7 @@ export function raceGame({ cards, pool, onResult, onDone, seconds = 60 }) {
     if (over) return;
     if (qi >= queue.length) { queue.push(...shuffle(cards)); }
     const c = queue[qi++];
-    const others = shuffle(pool.filter((x) => x.id !== c.id && x.meaning !== c.meaning)).slice(0, 3).map((x) => x.meaning);
+    const others = shuffle(pool.filter((x) => x.id !== c.id && x.meaning !== c.meaning && isProperName(x) === isProperName(c))).slice(0, 3).map((x) => x.meaning);
     const opts = shuffle([c.meaning, ...new Set(others)]);
     const btns = opts.map((o, k) => h('button', { class: 'chip', type: 'button', 'aria-keyshortcuts': String(k + 1), onclick: () => answer(o) }, o));
     function answer(o) {
@@ -219,7 +219,7 @@ export function listenGame({ cards, pool, rate = 1, onResult, onDone, onProgress
     onProgress?.(i / qs.length, `${Math.min(i + 1, qs.length)}/${qs.length}`);
     if (i >= qs.length) { onDone({ correct, total: qs.length }); return; }
     const c = qs[i];
-    const others = shuffle(pool.filter((x) => x.hanzi !== c.hanzi)).slice(0, 3);
+    const others = shuffle(pool.filter((x) => x.hanzi !== c.hanzi && isProperName(x) === isProperName(c))).slice(0, 3);
     const opts = shuffle([c, ...others]);
     const btns = opts.map((o) => h('button', { class: 'chip han', type: 'button', onclick: () => answer(o) }, o.hanzi));
     const fb = h('div', { 'aria-live': 'polite' });

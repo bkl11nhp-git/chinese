@@ -5,7 +5,7 @@ import { badgeIcon, artOr, icon } from '../../ui/icons.js';
 // #/session?lesson=L01   học từ mới của một bài
 
 import { h, mount, toast } from '../../ui/dom.js';
-import { focusShell } from '../../ui/focus.js';
+import { focusShell, returnTarget } from '../../ui/focus.js';
 import { cue } from '../../ui/feedback.js';
 import { buildPlan } from '../../core/planner.js';
 import { newCardQueue } from '../../core/lessons.js';
@@ -13,6 +13,7 @@ import { newLearnedToday, startOfDay, formatDuration } from '../../core/stats.js
 import { relatedCardIds } from '../../core/exercises.js';
 import { sessionXp } from '../../core/xp.js';
 import { flashcard } from '../flashcards/flashcard.js';
+import { loadPictures } from '../pictures/pictures.js';
 import { exerciseRunner, lessonExercises } from '../exercises/runner.js';
 import { matchGame, gameCards } from '../games/games.js';
 import { recordAnswer } from '../exercises/record.js';
@@ -27,6 +28,7 @@ export async function render(root, ctx, { query }) {
   let s = ctx.settings;
   const now = Date.now();
   const data = await ctx.loadAll();
+  const pics = (await loadPictures())?.words || null;
   let dictCache = null;
   const exDict = () => (dictCache ||= buildDictionary(data.cards));
   const todayEvents = await ctx.repo.byIndex('review_events', 'created_at', IDBKeyRange.lowerBound(startOfDay(now)));
@@ -69,7 +71,8 @@ export async function render(root, ctx, { query }) {
     });
   }
 
-  const backTo = lesson ? `lesson/${encodeURIComponent(lesson.id)}` : 'today';
+  const backTo = returnTarget(lesson ? `lesson/${encodeURIComponent(lesson.id)}` : 'today');
+  const lessonPage = lesson ? `lesson/${encodeURIComponent(lesson.id)}` : backTo;
   if (!plan.steps.length) {
     mount(root, h('div', { class: 'large-title' }, h('h1', {}, 'Buổi học')),
       h('div', { class: 'hero px-box center' },
@@ -173,7 +176,7 @@ export async function render(root, ctx, { query }) {
       shell.setFooter(current.actions);
     } else if (step.type === 'exercise') {
       const l = data.lessons.find((x) => x.id === step.lesson_id);
-      const { exercises, lessonCards } = lessonExercises(l, data, { limit: step.count });
+      const { exercises, lessonCards } = lessonExercises(l, data, { limit: step.count, pics });
       const wrongCards = new Set();
       current = exerciseRunner({
         shell, exercises, mode: 'practice', rate: s.tts_rate, onProgress: (k, n, done) => updateProgress(k, n, done),
@@ -249,7 +252,7 @@ export async function render(root, ctx, { query }) {
     const remaining = lesson ? lesson.vocab_ids.filter((id) => after.cardsById.get(id) && after.statesById.get(id)?.last_reviewed_at == null).length : 0;
     const doneBtn = remaining
       ? h('button', { class: 'btn primary big', type: 'button', style: { flex: 1.3 }, onclick: () => ctx.navigate(`session?lesson=${encodeURIComponent(lesson.id)}&r=${Date.now()}`) }, `Học tiếp ${remaining} từ`)
-      : h('button', { class: 'btn primary big', type: 'button', style: { flex: 1.3 }, onclick: () => ctx.navigate(backTo) }, lessonDone ? 'Về bài: bước tiếp theo' : 'Xong');
+      : h('button', { class: 'btn primary big', type: 'button', style: { flex: 1.3 }, onclick: () => ctx.navigate(lessonDone ? lessonPage : backTo) }, lessonDone ? 'Về bài: bước tiếp theo' : 'Xong');
     // Có từ vừa học (3 ngày qua): nút hỏi đáp riêng, luôn thấy ở thanh dưới, trên nút chính.
     const recent = await recentInfo(ctx, after);
     const qaBtn = recent.cards.length >= 4 && recent.pending.length

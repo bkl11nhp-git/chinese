@@ -3,7 +3,7 @@ import { badgeIcon } from '../../ui/icons.js';
 // Đạt ngưỡng (Cài đặt, mặc định 70%) → bài hoàn thành, gợi ý sang bài tiếp theo.
 
 import { h, mount } from '../../ui/dom.js';
-import { focusShell } from '../../ui/focus.js';
+import { focusShell, returnTarget } from '../../ui/focus.js';
 import { cue } from '../../ui/feedback.js';
 import { chineseVoice } from '../../ui/speech.js';
 import { buildLessonTest, scoreTest } from '../../core/lessontest.js';
@@ -34,7 +34,7 @@ export async function render(root, ctx, { params }) {
   const questions = buildLessonTest(lessonCards, sameBook.length > 8 ? sameBook : data.cards, data.exercisesByLesson.get(lesson.id) || [], { listen: !!voice, textLines });
   if (!questions.length) { mount(root, h('p', {}, 'Bài này chưa có nội dung để kiểm tra.')); return; }
 
-  const back = `lesson/${encodeURIComponent(lesson.id)}`;
+  const back = returnTarget(`lesson/${encodeURIComponent(lesson.id)}`);
   const before = data.statusById.get(lesson.id).status;
   const tracker = ctx.startTracking({ kind: 'test' });
   const shell = focusShell({ onClose: () => ctx.navigate(back), closeLabel: 'Bỏ bài kiểm tra' });

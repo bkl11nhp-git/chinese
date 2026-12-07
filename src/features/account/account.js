@@ -152,7 +152,7 @@ export function authCard(ctx, { register: startRegister = false } = {}) {
     gBtn ? h('div', { class: 'g-wrap' }, h('div', { class: 'auth-or' }, 'hoặc'), gBtn) : null);
 }
 
-function renderSignedIn(root, ctx, acct) {
+async function renderSignedIn(root, ctx, acct) {
   const when = h('span', {}, ago(acct.last_sync_at));
   const statusDot = h('span', { class: ['sync-dot', navigator.onLine ? 'ok' : 'off'] });
   const statusText = h('span', {}, navigator.onLine ? 'Tự đồng bộ mỗi phút' : 'Đang offline – sẽ đồng bộ khi có mạng');
@@ -219,6 +219,7 @@ function renderSignedIn(root, ctx, acct) {
     }
   }).catch(() => {});
 
+  const journalDays = (await ctx.repo.getAll('journal').catch(() => [])).length;
   // Một thẻ duy nhất ở giữa: ảnh bìa → avatar + tên → trạng thái đồng bộ → nút → xóa tài khoản (gập).
   mount(root,
     h('div', { class: 'large-title' }, h('h1', {}, 'Tài khoản')),
@@ -231,6 +232,8 @@ function renderSignedIn(root, ctx, acct) {
         h('div', { class: 'sync-box' },
           h('div', { class: 'sb-row' }, icon('cloudCheck'), h('span', { class: 'grow' }, 'Lần đồng bộ gần nhất'), h('b', {}, when)),
           result),
+        h('a', { class: 'sync-box acct-journal', href: '#/journal' },
+          h('div', { class: 'sb-row' }, icon('notebook'), h('span', { class: 'grow' }, 'Nhật ký học tập'), h('b', {}, journalDays ? `${journalDays} ngày` : ''), icon('chevron'))),
         h('div', { class: 'acct-actions' }, syncBtn, logoutBtn),
         linkSlot,
         danger)));

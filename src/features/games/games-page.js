@@ -2,7 +2,7 @@
 
 import { h, mount } from '../../ui/dom.js';
 import { icon, badgeIcon } from '../../ui/icons.js';
-import { focusShell } from '../../ui/focus.js';
+import { focusShell, returnTarget } from '../../ui/focus.js';
 import { cue } from '../../ui/feedback.js';
 import { GAMES, gameCards, matchGame, raceGame, buildGame, listenGame, chineseVoice } from './games.js';
 import { quickGame, composeGame, duelGame, memoryGame, starsFor } from './games2.js';
@@ -38,7 +38,7 @@ export async function renderGame(root, ctx, { params }) {
     return;
   }
   const tracker = ctx.startTracking({ kind: 'game' });
-  const shell = focusShell({ onClose: () => ctx.navigate('games') });
+  const shell = focusShell({ onClose: () => ctx.navigate(returnTarget('games')) });
   mount(root, shell.el);
   shell.setProgress(0, '');
   const stage = shell.main;

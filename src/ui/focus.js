@@ -6,6 +6,20 @@ import { h } from './dom.js';
 import { icon } from './icons.js';
 import { cue } from './feedback.js';
 
+// Trang thường (không phải màn học toàn màn hình) mà người dùng đứng ngay trước khi vào học.
+// Đóng màn học → quay về đúng trang đó (bài học, hôm nay, luyện tập…), không đoán.
+const RETURN_KEY = 'chinese-return-to';
+export const FOCUS_ROUTES = new Set(['session', 'exercise', 'test', 'recall', 'game']);
+export function rememberPage(m) {
+  const focus = FOCUS_ROUTES.has(m.name) || (m.name === 'practice' && m.params?.skill);
+  if (focus) return;
+  try { sessionStorage.setItem(RETURN_KEY, (location.hash || '#/today').replace(/^#\/?/, '')); } catch { /* bỏ qua */ }
+}
+/** Trang để quay về khi đóng màn học; chưa có thì dùng fallback. */
+export function returnTarget(fallback) {
+  try { return sessionStorage.getItem(RETURN_KEY) || fallback; } catch { return fallback; }
+}
+
 export function focusShell({ onClose, closeLabel = 'Thoát' } = {}) {
   document.body.classList.add('focus-mode');
   const progress = h('span', { style: { width: '0%' } });

@@ -3,7 +3,7 @@
 
 import { h, mount } from '../../ui/dom.js';
 import { icon, badgeIcon } from '../../ui/icons.js';
-import { focusShell } from '../../ui/focus.js';
+import { focusShell, returnTarget } from '../../ui/focus.js';
 import { cue } from '../../ui/feedback.js';
 import { ttsSupported } from '../../ui/speech.js';
 import { SKILLS, buildSkillSet, qaPairs } from '../../core/practice.js';
@@ -17,6 +17,12 @@ import { loadDecomp } from '../../ui/char-anatomy.js';
 import { loadPictures } from '../pictures/pictures.js';
 import { translateSentences } from '../../core/translate-set.js';
 import { GAMES } from '../games/games.js';
+
+const TRANSLATE_MODES = [
+  { id: 'py', label: 'Gõ pinyin', desc: 'Dịch cả câu bằng pinyin', icon: 'keyboard', tone: 'pink' },
+  { id: 'hand', label: 'Viết tay', desc: 'Viết từng chữ Hán vào ô', icon: 'pencil', tone: 'red' },
+  { id: 'both', label: 'Cả hai', desc: 'Gõ pinyin trước, rồi viết tay lại các câu đó', icon: 'grid', tone: 'orange' },
+];
 
 export const GAME_ICONS = { match: 'link', race: 'bolt', build: 'blocks', listen: 'headphones', quick: 'target', compose: 'radical', duel: 'trophy', memory: 'cards' };
 const GAME_TONES = { match: 'orange', race: 'red', build: 'teal', listen: 'blue', quick: 'purple', compose: 'green', duel: 'navy', memory: 'red' };
@@ -190,6 +196,23 @@ export async function renderSkill(root, ctx, { params, query = {} }) {
   const pics = skill.id === 'picture' ? (await loadPictures())?.words : null;
   const scenes = skill.id === 'picture' ? lessons.filter((l) => l.title) : [];
   const sentences = skill.id === 'translate' ? translateSentences(lessons, data.exercisesByLesson) : [];
+  const keep = (extra = '') => `scope=${scope}${query.from ? `&from=${query.from}` : ''}${extra}`;
+  // Luyện dịch: chọn gõ pinyin, viết tay, hay cả hai (pinyin trước rồi viết tay).
+  if (skill.id === 'translate' && !TRANSLATE_MODES.some((m) => m.id === query.mode)) {
+    const last = s.translate_mode || 'both';
+    mount(root,
+      h('div', { class: 'large-title' }, h('div', {}, h('div', { class: 'sub' }, 'Luyện tập'), h('h1', {}, skill.label))),
+      h('div', { class: 'tm-pick' }, TRANSLATE_MODES.map((m) => h('a', {
+        class: ['skill-card', `tone-${m.tone}`, m.id === last ? 'tm-last' : ''],
+        href: `#/practice/translate?${keep(`&mode=${m.id}`)}`,
+        onclick: () => ctx.repo.saveSettings({ translate_mode: m.id }).then(() => ctx.refreshSettings()),
+      },
+      h('span', { class: 'sk-ic' }, icon(m.icon)),
+      h('span', { class: 'sk-body' }, h('strong', {}, m.label), h('span', { class: 'sk-desc' }, m.desc)),
+      icon('chevron')))));
+    return;
+  }
+  const pinyinOf = skill.id === 'translate' && query.mode !== 'hand' ? (await import('../../core/pinyin-text.js')).charPinyin : null;
   // Ưu tiên từ / câu lâu chưa gặp; từ hay sai và từ vừa học được cộng điểm.
   // Từ vừa học chưa hỏi đáp xong được ưu tiên mạnh (để con số trên nút giảm dần).
   const recentHz = recent.cards.map((c) => c.hanzi);
@@ -201,13 +224,13 @@ export async function renderSkill(root, ctx, { params, query = {} }) {
     : kind === 'pair'
       ? freshOrder(arr, 'pair', { key: (p) => `${p.q.zh}|${p.a.zh}`, bonus: (p) => Math.min(3, recentHz.filter((w) => (p.q.zh + p.a.zh).includes(w)).length) * 0.8 + Math.min(3, pendingHz.filter((w) => (p.q.zh + p.a.zh).includes(w)).length) * 3 })
       : freshOrder(arr, 'line', { key: (l) => l.zh }));
-  const questions = buildSkillSet(skill.id, { cards, pool: data.cards, lines: withTokens, pairs: qa, n: 10, decomp, order, pics, scenes, allScenes: data.lessons, sentences, qaWordShare: scope === 'recent' ? 0.6 : 0.3 });
+  const questions = buildSkillSet(skill.id, { cards, pool: data.cards, lines: withTokens, pairs: qa, n: 10, decomp, order, pics, scenes, allScenes: data.lessons, sentences, translateMode: query.mode, pinyinOf, qaWordShare: scope === 'recent' ? 0.6 : 0.3 });
   markSeen('w', questions.flatMap((q) => q.card_ids || []));
   markSeen('line', questions.map((q) => q.speak || q.answer).filter((x) => typeof x === 'string'));
   markSeen('pair', questions.filter((q) => q.qa).map((q) => `${q.qa.q.zh}|${q.qa.a.zh}`));
   const fromToday = query.from === 'today';
   const fromLesson = /^L\d+$/.test(query.from || '') ? query.from : null;
-  const back = fromToday ? 'today' : fromLesson ? `lesson/${fromLesson}` : `practice?scope=${scope}`;
+  const back = returnTarget(fromToday ? 'today' : fromLesson ? `lesson/${fromLesson}` : `practice?scope=${scope}`);
   if (!questions.length) {
     mount(root, h('div', { class: 'large-title' }, h('h1', {}, skill.label)),
       h('p', { class: 'notice' }, 'Phạm vi này chưa đủ nội dung cho kỹ năng này. Thử chọn phạm vi rộng hơn.'),
@@ -217,7 +240,7 @@ export async function renderSkill(root, ctx, { params, query = {} }) {
   const tracker = ctx.startTracking({ kind: 'practice' });
   const shell = focusShell({ onClose: () => ctx.navigate(back) });
   mount(root, shell.el);
-  const RESUME_ID = `practice:${skill.id}:${scope}`;
+  const RESUME_ID = `practice:${skill.id}:${scope}${query.mode ? `:${query.mode}` : ''}`;
   let runner = null;
   const wrong = new Set();
   const start = (saved) => {
@@ -253,7 +276,7 @@ export async function renderSkill(root, ctx, { params, query = {} }) {
           title: `${skill.label}: ${r.score >= 0.8 ? 'Tốt lắm!' : r.score >= 0.5 ? 'Khá ổn' : 'Luyện thêm nhé'}`,
           score: r.score, correct: r.correct, total: r.total, activeMs: session.active_ms, note: leftNote,
         }), reviewWords([...wrong].map((id) => data.cardsById.get(id)).filter(Boolean), { rate: s.tts_rate }), answerList(r.results, { rate: s.tts_rate }));
-        const again = () => ctx.navigate(`practice/${skill.id}?scope=${scope}${fromToday || fromLesson ? `&from=${query.from}` : ''}&r=${Date.now()}`);
+        const again = () => ctx.navigate(`practice/${skill.id}?${keep(query.mode ? `&mode=${query.mode}` : '')}&r=${Date.now()}`);
         const exit = () => ctx.navigate(back);
         const btn = (label, onclick, primary) => h('button', { class: ['btn', 'big', primary ? 'primary' : ''], type: 'button', style: { flex: 1 }, onclick }, label);
         shell.setFooter(h('div', { class: 'row nowrap' }, fromToday

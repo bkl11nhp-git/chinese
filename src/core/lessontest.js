@@ -2,7 +2,7 @@
 // và các câu của bài (điền chỗ trống, sắp xếp câu). Chấm ở cuối, không gợi ý trong lúc làm.
 // Đạt ngưỡng (mặc định 70%) thì bài được tính là hoàn thành.
 
-import { shuffle } from './exercises.js';
+import { shuffle, distractors } from './exercises.js';
 
 export const TEST_VOCAB_MAX = 10;
 export const TEST_SENTENCE_MAX = 3;
@@ -35,13 +35,7 @@ export function textQuestions(lines, { rand = Math.random, max = TEST_TEXT_MAX }
 }
 
 function pickDistractors(pool, card, key, n, rand) {
-  const seen = new Set([card[key]]);
-  const out = [];
-  for (const c of shuffle(pool, rand)) {
-    if (out.length >= n) break;
-    if (c.id !== card.id && c[key] && !seen.has(c[key])) { seen.add(c[key]); out.push(c[key]); }
-  }
-  return out;
+  return distractors(pool.filter((c) => c.id !== card.id), card, key, n, rand);
 }
 
 /**

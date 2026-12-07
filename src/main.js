@@ -28,6 +28,7 @@ import * as practice from './features/practice/practice.js';
 import * as account from './features/account/account.js';
 import * as landing from './features/landing/landing.js';
 import { initInstall, canInstall, promptInstall } from './install.js';
+import { rememberPage } from './ui/focus.js';
 import { initZhKeyboard } from './ui/zh-keyboard.js';
 import { startReminder, syncPushSubscription } from './reminder.js';
 import { startOfDay } from './core/stats.js';
@@ -37,6 +38,7 @@ import { syncContent } from './content.js';
 import { loadAccount, syncNow } from './sync.js';
 import * as games from './features/games/games-page.js';
 import * as stats from './features/stats/stats.js';
+import * as journal from './features/journal/journal.js';
 import * as settings from './features/settings/settings.js';
 
 const NAV = [
@@ -44,7 +46,7 @@ const NAV = [
   { name: 'lessons', label: 'Bài học', icon: 'lessons', match: ['lessons', 'lesson', 'exercise', 'test', 'recall', 'readings', 'read', 'basics'] },
   { name: 'practice', label: 'Luyện tập', icon: 'target', match: ['practice', 'games', 'game'] },
   { name: 'cards', label: 'Thẻ', icon: 'cards', match: ['cards'] },
-  { name: 'stats', label: 'Thống kê', icon: 'stats', match: ['stats'] },
+  { name: 'stats', label: 'Thống kê', icon: 'stats', match: ['stats', 'journal'] },
 ];
 
 const routes = [
@@ -64,6 +66,8 @@ const routes = [
   { path: 'games', render: practice.renderHub },
   { path: 'game/:name', render: games.renderGame },
   { path: 'stats', render: stats.render },
+  { path: 'journal', render: journal.render },
+  { path: 'journal/:date', render: journal.render },
   { path: 'settings', render: settings.render },
   { path: 'account', render: account.render },
   { path: 'welcome', render: landing.render },
@@ -156,6 +160,7 @@ async function boot() {
 
   const router = createRouter(routes, {
     onChange: (m) => {
+      rememberPage(m);
       for (const a of [...topTabs, ...bottomTabs]) {
         const item = NAV.find((n) => n.name === a.dataset.name);
         if (item.match.includes(m.name)) a.setAttribute('aria-current', 'page');
@@ -193,7 +198,7 @@ async function boot() {
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') autoSync({ force: true }); else autoSync(); });
   // Tự đồng bộ mỗi phút khi đang mở app (không cần bấm).
   setInterval(() => { if (document.visibilityState === 'visible') autoSync(); }, 60_000);
-  window.addEventListener('hashchange', () => { if (/^#\/(today|stats|lessons)/.test(location.hash)) autoSync(); });
+  window.addEventListener('hashchange', () => { if (/^#\/(today|stats|lessons|journal)/.test(location.hash)) autoSync(); });
 
   if (!ctx.settings.onboarded && !location.hash) location.replace('#/welcome');
   initZhKeyboard(ctx);

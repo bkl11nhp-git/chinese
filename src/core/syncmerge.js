@@ -2,6 +2,8 @@
 // Mỗi store đồng bộ có khóa riêng và luật gộp riêng; nội dung sách (cards gốc, lessons, exercises,
 // readings) không đồng bộ vì mọi thiết bị đều lấy từ cùng gói nội dung.
 
+import { mergeJournal } from './journal.js';
+
 const STATUS_RANK = { todo: 0, doing: 1, done: 2 };
 const max = (a, b) => (a == null ? b : b == null ? a : Math.max(a, b));
 
@@ -18,6 +20,8 @@ export const SYNC_STORES = {
   cards: { key: 'id', filter: (c) => c.source === 'reading' },
   // Bài hát / thoại phim người học tự thêm.
   readings: { key: 'id', filter: (r) => r.source === 'user' },
+  // Nhật ký học tập theo ngày.
+  journal: { key: 'date' },
 };
 
 /** Cài đặt chỉ thuộc về một thiết bị, không đồng bộ. */
@@ -81,6 +85,8 @@ export function mergeRecord(store, local, remote) {
         finished: !!(local.finished || remote.finished),
       };
     }
+    case 'journal':
+      return mergeJournal(local, remote);
     case 'readings':
       return (remote.updated_at ?? 0) > (local.updated_at ?? 0) ? remote : local;
     case 'cards':

@@ -65,6 +65,12 @@ const skillStep = (id) => {
 
 const WORD_SEC = 20;
 
+/** Ôn ngay các từ vừa học (trắc nghiệm từ vựng phạm vi “vừa học”). */
+const recapStep = (words, min) => ({
+  id: `${words.lesson}:recap:${words.goal ?? 'all'}`, kind: 'recap', key: 'vocab', lesson: words.lesson,
+  label: 'Ôn phần vừa học', sub: words.sub, icon: 'repeat', min, href: '#/practice/vocab?scope=recent&from=today',
+});
+
 /** Cắt bước "Học từ mới" còn vừa số phút: học trước một phần từ. */
 function fitWords(step, minutes) {
   const n = Math.max(3, Math.floor((minutes * 60) / WORD_SEC));
@@ -95,13 +101,15 @@ export function buildRoadmap({ track = 'mix', minutes = 20, due = 0, lessons = [
     push({ id: 'cards', kind: 'cards', key: 'cards', label: `Ôn ${n} thẻ`, sub: 'Thẻ đến hạn', icon: 'repeat', min: Math.min(left, Math.max(1, Math.round(n / 6))), target: n, href: '#/session?mode=review' });
   }
   // Các bước của bài, đúng thứ tự, tới khi hết phần phút dành cho bài. must: luôn lấy ít nhất một bước.
+  let partial = false; // đã cắt một phần từ mới: hôm nay không đi tiếp bài
   const takeLesson = (share, must = false) => {
+    if (partial) return;
     let room = Math.min(left, Math.round(share));
     let first = must;
     for (let s of lessons) {
       if (left < 2) break;
       if (taken(s.id)) continue;
-      if (s.min > room && s.key === 'words' && room >= 3) s = fitWords(s, room);
+      if (s.min > room && s.key === 'words' && room >= 3) s = fitWords(s, room >= 6 ? room - 3 : room); // chừa chỗ ôn
       if (s.min > room) {
         if (!first) break;
         s = { ...s, min: Math.min(s.min, left) };
@@ -109,6 +117,13 @@ export function buildRoadmap({ track = 'mix', minutes = 20, due = 0, lessons = [
       push(s);
       room -= s.min;
       first = false;
+      // Học xong một phần từ mới → ôn ngay phần vừa học rồi mới đi tiếp.
+      if (s.key === 'words' && left >= 2) {
+        const r = recapStep(s, Math.min(3, left));
+        if (!taken(r.id)) { push(r); room -= r.min; }
+        // Mới học một phần của bài: dừng phần bài ở đây (các bước sau cần học đủ từ).
+        if (s.goal != null) { partial = true; break; }
+      }
     }
   };
   const takeSkills = (ids) => {
@@ -160,7 +175,7 @@ export function stepDone(step, { due = 0, dayEvents = [], skillStats = {}, daySt
   if (step.done) return true; // đã xong thì giữ là xong
   const since = step.since || dayStart;
   if (step.kind === 'cards') return due === 0 || dayEvents.filter((e) => e.activity === 'review' && e.created_at >= since).length >= step.target;
-  if (step.kind === 'skill') return (skillStats[step.key]?.at || 0) >= since;
+  if (step.kind === 'skill' || step.kind === 'recap') return (skillStats[step.key]?.at || 0) >= since;
   if (step.kind === 'game') return dayEvents.some((e) => e.activity === 'game' && e.created_at >= since);
   const x = lessonState(step.lesson);
   if (!x) return true;

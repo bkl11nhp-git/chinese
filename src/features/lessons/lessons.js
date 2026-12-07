@@ -125,6 +125,17 @@ export async function renderLesson(root, ctx, { params }) {
       ? h('button', { class: 'btn primary big block', type: 'button', onclick: async () => { await ctx.repo.saveSettings({ active_lesson_id: next.id }); await ctx.refreshSettings(); ctx.navigate(`lesson/${encodeURIComponent(next.id)}`); } }, step.label, icon('chevron'))
       : h('a', { class: 'btn primary big block', href: step.href }, step.label);
 
+  // Dòng “Ngữ pháp” trong các bước: vẽ lại ngay khi bấm “Đã hiểu” (không phải tải lại trang).
+  const grammarMeta = () => (gpTotal ? `${gpDone.size}/${gpTotal} điểm đã hiểu` : 'Bài này không có điểm ngữ pháp');
+  let grammarRow = null;
+  const paintGrammarRow = () => {
+    const done = gpTotal > 0 && gpDone.size >= gpTotal;
+    if (!grammarRow) return;
+    grammarRow.querySelector('.meta').textContent = grammarMeta();
+    const box = grammarRow.querySelector('.icon-box');
+    box.classList.toggle('done', done);
+    box.replaceChildren(icon(done ? 'check' : 'sparkle'));
+  };
   mount(root, h('div', { class: 'lesson-page' }, h('div', { class: 'lp-aside' },
     h('p', { style: { margin: 0 } }, h('a', { class: 'btn ghost', href: fromRoadmap() ? '#/today' : '#/lessons', style: { paddingLeft: 0 } }, icon('back'), fromRoadmap() ? 'Lộ trình hôm nay' : 'Danh sách bài')),
     h('div', { class: 'hero px-box center lesson-hero' },
@@ -147,7 +158,7 @@ export async function renderLesson(root, ctx, { params }) {
         ? stepRow({ iconName: 'lessons', title: 'Bài khóa', meta: `${textCount} câu · bấm từ để tra, nghe từng câu${readProg?.finished ? ' · đã đọc xong' : ''}`, done: !!readProg?.finished, href: `#/read/${encodeURIComponent(`lesson:${lesson.id}`)}` })
         : stepRow({ iconName: 'lessons', title: 'Bài khóa', meta: 'Bài này chưa có bài khóa', href: `#/lesson/${encodeURIComponent(lesson.id)}` }),
       stepRow({ iconName: 'chat', title: 'Hỏi đáp', meta: [progress?.qa_best != null ? `Tốt nhất ${Math.round(progress.qa_best * 100)}% · ${progress.qa_attempts || 0} lần` : null, qaCount ? `${qaCount} câu hỏi trong bài khóa` : null, progress?.qa_best == null ? 'hỏi đáp với từ của bài' : null].filter(Boolean).join(' · '), done: progress?.qa_best != null && progress.qa_best >= threshold, href: `#/practice/qa?scope=${encodeURIComponent(lesson.id)}&from=${encodeURIComponent(lesson.id)}` }),
-      stepRow({ iconName: 'sparkle', title: 'Ngữ pháp', meta: gpTotal ? `${gpDone.size}/${gpTotal} điểm đã hiểu` : 'Bài này không có điểm ngữ pháp', done: gpTotal > 0 && gpDone.size >= gpTotal, onclick: () => root.querySelector('#grammar')?.scrollIntoView({ behavior: 'smooth' }) }),
+      (grammarRow = stepRow({ iconName: 'sparkle', title: 'Ngữ pháp', meta: grammarMeta(), done: gpTotal > 0 && gpDone.size >= gpTotal, onclick: () => root.querySelector('#grammar')?.scrollIntoView({ behavior: 'smooth' }) })),
       trCount >= 2 ? skillRow('translate', 'grid', 'Luyện dịch', `${trCount} câu Việt – Trung`) : null,
       stepRow({ iconName: 'target', title: 'Luyện tập', meta: [st.best_score != null ? `Tốt nhất ${Math.round(st.best_score * 100)}%` : 'Trắc nghiệm, ghép cặp, sắp xếp câu', wbCount ? `${wbCount} câu sách bài tập` : null].filter(Boolean).join(' · '), done: st.best_score != null && st.best_score >= threshold, href: `#/exercise/${encodeURIComponent(lesson.id)}` }),
       stepRow({ iconName: 'trophy', title: 'Kiểm tra cuối bài', meta: st.test_best != null ? `Tốt nhất ${Math.round(st.test_best * 100)}% · ${progress?.test_attempts || 0} lần · đạt từ ${Math.round(threshold * 100)}%` : `Từ vựng + bài khóa · đạt từ ${Math.round(threshold * 100)}% để hoàn thành bài`, done: testPassed, href: `#/test/${encodeURIComponent(lesson.id)}` })),
@@ -185,6 +196,7 @@ export async function renderLesson(root, ctx, { params }) {
               btn.classList.toggle('good', on); btn.classList.toggle('tinted', !on);
               btn.setAttribute('aria-pressed', String(on));
               btn.closest('.gp')?.classList.toggle('gp-done', on);
+              paintGrammarRow();
               if (on) cue('good');
             },
           }, icon('check'), 'Đã hiểu')),

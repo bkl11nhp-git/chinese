@@ -1,7 +1,7 @@
 // #/recall/L05: Luyện nhớ chủ động – xem từ, viết theo mẫu, ẩn mẫu tự viết, nghe rồi viết, kiểm tra tổng hợp xen từ cũ.
 
 import { h, mount } from '../../ui/dom.js';
-import { focusShell } from '../../ui/focus.js';
+import { focusShell, returnTarget } from '../../ui/focus.js';
 import { cue } from '../../ui/feedback.js';
 import { badgeIcon } from '../../ui/icons.js';
 import { exerciseRunner } from './runner.js';
@@ -25,18 +25,18 @@ export async function render(root, ctx, { params }) {
     bonus: (c) => (data.statesById.get(c.id).due_at <= now ? 1 : 0),
   });
   const lines = data.lessons.flatMap((l) => (l.texts || []).flatMap((t) => t.lines.map((ln) => ({ zh: ln.zh, vi: ln.vi }))));
-  const back = `lesson/${encodeURIComponent(lesson.id)}`;
+  const back = returnTarget(`lesson/${encodeURIComponent(lesson.id)}`);
   // Toàn bộ từ của bài, theo thứ tự trong sách.
   const words = lessonCards.filter(writable);
   if (!words.length) { mount(root, h('p', { class: 'notice' }, 'Bài này chưa có từ để luyện viết.'), h('a', { class: 'btn', href: `#/${back}` }, 'Về bài')); return; }
   const decomp = await loadDecomp();
-  // Hai chế độ: Tập viết (từ mới, viết mỗi từ 1 lần) · Luyện tập (viết mỗi từ 6 lần trên một trang).
-  const MODES = [['learn', 'Tập viết', 1], ['drill', 'Luyện tập', 6]];
-  let mode = MODES.some(([id]) => id === ctx.settings.recall_mode) ? ctx.settings.recall_mode : 'learn';
+  // Ba chế độ: Từng nét (tách nét viết vài lần rồi ghép chữ) · Tập viết (mỗi từ 1 lần) · Luyện tập (mỗi từ 6 lần trên một trang).
+  const MODES = [['strokes', 'Từng nét', 1], ['learn', 'Tập viết', 1], ['drill', 'Luyện tập', 6]];
+  let mode = MODES.some(([id]) => id === ctx.settings.recall_mode) ? ctx.settings.recall_mode : 'strokes';
   const repsOf = (m) => MODES.find(([id]) => id === m)[2];
   let exercises = [];
   const build = () => {
-    exercises = buildRecallSet(words, { ordered: true, maxNew: words.length, reps: repsOf(mode), reviewCards: reviewCards.slice(0, 12), pool: data.cards, decomp, lines });
+    exercises = buildRecallSet(words, { ordered: true, maxNew: words.length, reps: repsOf(mode), strokeDrill: mode === 'strokes', reviewCards: reviewCards.slice(0, 12), pool: data.cards, decomp, lines });
   };
 
   const shell = focusShell({ onClose: () => ctx.navigate(back) });
@@ -52,7 +52,7 @@ export async function render(root, ctx, { params }) {
       class: ['seg-btn', id === mode ? 'on' : ''], type: 'button', role: 'tab', 'aria-selected': String(id === mode),
       onclick: () => { mode = id; paint(); },
     }, label)));
-    repsEl.textContent = `${repsOf(mode)} lần`;
+    repsEl.textContent = mode === 'strokes' ? 'từng nét 2 lần, rồi ghép chữ' : `${repsOf(mode)} lần`;
     countEl.textContent = `${exercises.length} bước`;
   }
   wordsRow.replaceChildren(...words.map((c) => h('span', { class: 'rw-chip' }, h('span', { class: 'han', lang: 'zh-CN' }, c.hanzi), h('small', {}, c.pinyin))));

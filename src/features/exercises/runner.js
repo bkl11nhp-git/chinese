@@ -7,25 +7,34 @@ import { h } from '../../ui/dom.js';
 import { icon } from '../../ui/icons.js';
 import { speak } from '../../ui/speech.js';
 import { grade, answerText, shuffle, autoExercises } from '../../core/exercises.js';
-import { gradePinyin, gradeSpeech, gradeSpeechSound, gradeSentence } from '../../core/practice.js';
+import { gradePinyin, gradePinyinSentence, gradeSpeech, gradeSpeechSound, gradeSentence } from '../../core/practice.js';
 import { writeArea, sheetArea, PASS_INK } from './handwriting.js';
 import { strokeViewer } from '../../ui/strokes.js';
+import { strokeDrill } from '../../ui/stroke-drill.js';
 import { charAnatomy } from '../../ui/char-anatomy.js';
 import { translateZhVi } from '../../core/translate.js';
 import { picture, scenePicture } from '../pictures/pictures.js';
+import { lessonPictureQuiz } from '../../core/pictures.js';
 import { boxArea } from './boxes.js';
 import { holdMic } from '../../ui/mic.js';
 
 const isHan = (s) => /\p{Script=Han}/u.test(s || '');
-const TYPE_LABEL = { choose: 'Chọn đáp án đúng', listen: 'Nghe và chọn', fill: 'Điền vào chỗ trống', match: 'Nối cặp', reorder: 'Sắp xếp thành câu', pinyin: 'Gõ pinyin', speak: 'Luyện nói', draw: 'Viết chữ', compose: 'Viết câu', study: 'Từ mới', sheet: 'Tập viết', missing: 'Điền chữ còn thiếu', freewrite: 'Đặt câu', boxes: 'Luyện dịch' };
+const TYPE_LABEL = { choose: 'Chọn đáp án đúng', listen: 'Nghe và chọn', fill: 'Điền vào chỗ trống', match: 'Nối cặp', reorder: 'Sắp xếp thành câu', pinyin: 'Gõ pinyin', speak: 'Luyện nói', draw: 'Viết chữ', compose: 'Viết câu', study: 'Từ mới', sheet: 'Tập viết', missing: 'Điền chữ còn thiếu', freewrite: 'Đặt câu', boxes: 'Luyện dịch', pysent: 'Dịch: gõ pinyin', strokes: 'Luyện từng nét' };
 const DRAW_LABEL = { picture: 'Nhìn hình viết chữ', trace: 'Viết theo mẫu', meaning: 'Tự viết', pinyin: 'Tự viết', listen: 'Tự viết' };
 const PAIR_COLORS = ['#e07b39', '#3a7bd5', '#2e9d63', '#9b59b6', '#d4a017', '#c0392b'];
 
 /** Gom bài tập luyện của một bài: bài tập câu của bài + câu tự sinh từ từ vựng. */
-export function lessonExercises(lesson, data, { limit = Infinity, rand = Math.random } = {}) {
+export function lessonExercises(lesson, data, { limit = Infinity, rand = Math.random, pics = null } = {}) {
   const lessonCards = lesson.vocab_ids.map((id) => data.cardsById.get(id)).filter(Boolean);
   const custom = data.exercisesByLesson.get(lesson.id) || [];
   const auto = autoExercises(lessonCards, data.cards, { rand, lessonId: lesson.id });
+  // Có hình: thay vài câu chữ → nghĩa bằng câu hình (hình → chữ, chữ → hình) cho đúng các từ đó.
+  const picQs = lessonPictureQuiz(lessonCards, data.cards, pics, { rand, lessonId: lesson.id, n: Math.min(4, Math.ceil(lessonCards.length / 3)) });
+  if (picQs.length) {
+    const withPic = new Set(picQs.map((q) => q.card_ids[0]));
+    for (let k = auto.length - 1; k >= 0; k--) if (auto[k].id.endsWith('-hanzi-meaning') && withPic.has(auto[k].card_ids[0])) auto.splice(k, 1);
+    auto.push(...picQs);
+  }
   if (lessonCards.length >= 3) {
     const picked = shuffle(lessonCards, rand).slice(0, 5);
     auto.push({
@@ -34,7 +43,11 @@ export function lessonExercises(lesson, data, { limit = Infinity, rand = Math.ra
     });
   }
   let all = [...shuffle(auto, rand), ...custom];
-  if (all.length > limit) all = shuffle(all, rand).slice(0, limit);
+  if (all.length > limit) {
+    // Giữ lại tối đa 3 câu hình khi rút gọn.
+    const keep = shuffle(picQs, rand).slice(0, Math.min(3, Math.floor(limit / 3)));
+    all = shuffle([...keep, ...shuffle(all.filter((x) => !keep.includes(x)), rand).slice(0, limit - keep.length)], rand);
+  }
   return { exercises: all, lessonCards };
 }
 
@@ -117,7 +130,8 @@ export function exerciseRunner({ shell, exercises, mode = 'practice', rate = 1, 
       if (ex.type === 'study') { i++; next(); return; } // thẻ xem từ: không chấm
       navRow?.remove();
       const ok = ex.type === 'pinyin' ? gradePinyin(response, ex.answer)
-        : ex.type === 'speak' || ex.type === 'draw' || ex.type === 'sheet' || ex.type === 'compose' || ex.type === 'freewrite' || ex.type === 'boxes' ? !!response.ok
+        : ex.type === 'pysent' ? response.ok
+        : ex.type === 'speak' || ex.type === 'draw' || ex.type === 'sheet' || ex.type === 'strokes' || ex.type === 'compose' || ex.type === 'freewrite' || ex.type === 'boxes' ? !!response.ok
         : grade(ex.type === 'listen' ? { ...ex, type: 'choose' } : ex, response);
       const orig = ex._orig || ex;
       // Điểm và lịch ôn chỉ tính lần làm đầu; lần làm lại để sửa sai.
@@ -130,12 +144,17 @@ export function exerciseRunner({ shell, exercises, mode = 'practice', rate = 1, 
       progress(i, queue.length, 1); // trả lời xong: thanh chạy lên ngay
       body.querySelectorAll('button, input').forEach((b) => { b.disabled = true; });
       if (mode === 'test') { i++; next(); return; }
-      if (ex.type === 'boxes') speak(ex.answer, rate);
+      if (ex.type === 'boxes' || ex.type === 'pysent') speak(ex.speak || ex.answer, rate);
       const hinted = !!response?.hinted; // viết theo gợi ý: không phải sai, nhưng chưa tính là nhớ
       mark(hinted ? (response.score ?? 0) >= PASS_INK && (response.reads || []).every((r) => r.ok !== false) : ok);
       const answer = ex.type === 'speak' ? (ex.target) : answerText(ex);
       const extra = ex.type === 'speak' && response.transcript ? heardRow(response.transcript, ex.target)
+        : ex.type === 'pysent' ? h('div', {},
+          h('div', { class: 'pys-answer' }, ex.chars.map((c, k) => h('span', { class: ['pys-syl', response.marks[k] ? 'ok' : 'no'] },
+            h('span', { class: 'pys-py' }, c.py), h('span', { class: 'han', lang: 'zh-CN' }, c.ch)))),
+          h('div', { class: 'score-line' }, `Đúng ${response.passed}/${ex.chars.length} âm tiết`))
         : ex.type === 'boxes' ? h('div', {}, readRow(response.reads?.filter((r) => r.ok === false)), h('div', { class: 'score-line' }, `Đúng ${response.passed}/${response.total} chữ${response.hints ? ` · ${response.hints} chữ xem gợi ý` : ''}`))
+        : ex.type === 'strokes' ? h('div', { class: 'score-line' }, response.total ? `${response.total} nét · ghép chữ sai ${response.misses} lần` : '')
         : ex.type === 'sheet' ? h('div', { class: 'score-line' }, `Viết đạt ${response.passed}/${response.reps} lần · trung bình ${Math.round(response.score * 100)}%`)
         : ex.type === 'freewrite' ? freewriteFeedback(ex, response) : ex.type === 'draw' || ex.type === 'compose' ? h('div', {}, readRow(response.reads), (response.reads || []).some((x) => x.ok === false) ? null : h('div', { class: 'score-line' }, `${ex.type === 'draw' ? 'Nét giống mẫu' : 'Điểm'}: ${Math.round(response.score * 100)}%`, response.hinted ? ' · đã xem gợi ý' : response.guided ? ' · có tô theo mẫu' : ''),
         ex.type === 'draw' && !ok && !hinted ? h('div', { class: 'sheet-strokes' }, strokeViewer(ex.hanzi, { size: 84 })) : null) : null;
@@ -312,6 +331,14 @@ export function exerciseRunner({ shell, exercises, mode = 'practice', rate = 1, 
       checkBtn.textContent = 'Đã xem, viết thử';
       getResponse = () => ({ ok: true });
       setReady(true);
+    } else if (ex.type === 'strokes') {
+      // Luyện từng nét rồi ghép chữ.
+      let res = null;
+      const drill = strokeDrill(ex.hanzi, { reps: ex.reps || 2, onDone: (r) => { res = r; setReady(true); } });
+      body.append(h('div', { class: 'ask-card sd-word' },
+        h('div', { class: 'ask-main py' }, ex.pinyin, h('button', { class: 'btn tinted icon-only', type: 'button', 'aria-label': 'Nghe', onclick: () => speak(ex.hanzi, rate) }, icon('speaker'))),
+        h('div', { class: 'ask-sub' }, ex.meaning)), drill.el);
+      getResponse = () => res;
     } else if (ex.type === 'sheet') {
       // Trang tập viết: một từ viết nhiều lần; các ô đầu có mẫu mờ, các ô sau tự viết.
       const reps = ex.reps || 5;
@@ -382,6 +409,19 @@ export function exerciseRunner({ shell, exercises, mode = 'practice', rate = 1, 
       body.append(area.el);
       getResponse = () => area.result();
       mark = () => area.showAnswer(area.result());
+    } else if (ex.type === 'pysent') {
+      // Dịch bằng pinyin: đọc nghĩa tiếng Việt, gõ pinyin cả câu (không cần dấu thanh). Ô gạch cho biết câu có mấy chữ.
+      if (ex.grammar) {
+        body.append(h('details', { class: 'bx-grammar' },
+          h('summary', {}, icon('sparkle'), h('span', { class: 'grow' }, ex.grammar.title), icon('chevron')),
+          ex.grammar.note ? h('p', {}, ex.grammar.note) : null));
+      }
+      const input = h('input', { type: 'text', class: 'py-input pys-input', autocomplete: 'off', autocapitalize: 'off', spellcheck: false, enterkeyhint: 'done', 'aria-label': 'Pinyin cả câu', placeholder: 'pīnyīn' });
+      input.addEventListener('input', () => setReady(input.value.trim() !== ''));
+      body.append(h('div', { class: 'pys-slots', 'aria-hidden': 'true' }, ex.chars.map(() => h('span', { class: 'pys-slot' }))), input);
+      getResponse = () => (input.value.trim() ? { text: input.value, ...gradePinyinSentence(input.value, ex.chars.map((c) => c.py)) } : null);
+      setTimeout(() => input.focus(), 50);
+      keyHandler = (e) => { if (e.key === 'Enter' && !e.isComposing && !answered) submit(); };
     } else if (ex.type === 'compose') {
       // Viết câu: đọc nghĩa tiếng Việt, tự gõ câu tiếng Trung (bàn phím chữ Hán / viết tay của điện thoại), máy chấm theo từng chữ.
       const input = h('textarea', { class: 'compose-input han', lang: 'zh-CN', rows: 2, autocomplete: 'off', spellcheck: false, 'aria-label': 'Câu tiếng Trung' });

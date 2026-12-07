@@ -6,7 +6,7 @@ import { SYNC_STORES, shouldSync, recordKey, mergeRecord, sameRecord, hashRecord
 const ACCOUNT_KEY = 'chinese-study-account';
 const PUSH_CHUNK = 1000;
 /** Loại dữ liệu thêm sau; máy chủ chưa cập nhật có thể từ chối. */
-const NEWER_STORES = new Set(['readings']);
+const NEWER_STORES = new Set(['readings', 'journal']);
 const ENV = (typeof import.meta !== 'undefined' && import.meta.env) || {};
 export const DEFAULT_SYNC_URL = ENV.VITE_SYNC_URL || (ENV.DEV ? 'http://localhost:8787' : '');
 /** Địa chỉ Worker đồng bộ (D1). Không có ô nhập: lấy từ lúc build; localStorage chỉ để test ghi đè. */

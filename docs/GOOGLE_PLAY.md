@@ -2,7 +2,7 @@
 
 Phần mã đã có sẵn. Các bước dưới đây cần làm bằng tài khoản của chủ app.
 
-Địa chỉ dùng trong tài liệu: web `https://bkl11nhp-dzs1tg.github.io/chinese/`, gốc tên miền `https://bkl11nhp-dzs1tg.github.io`.
+Địa chỉ dùng trong tài liệu: web `https://bkl11nhp-git.github.io/chinese/`, gốc tên miền `https://bkl11nhp-git.github.io`.
 
 ---
 
@@ -12,13 +12,13 @@ Phần mã đã có sẵn. Các bước dưới đây cần làm bằng tài kho
 
 1. Vào <https://console.cloud.google.com> → tạo project.
 2. **Google Auth Platform** (màn hình đồng ý OAuth) → loại **External** → điền tên app và email hỗ trợ. Không thêm quyền nào ngoài mặc định. Mục **Branding** điền:
-   - Application home page: `https://bkl11nhp-dzs1tg.github.io/chinese/`
-   - Privacy policy: `https://bkl11nhp-dzs1tg.github.io/chinese/privacy.html`
-   - Terms of service: `https://bkl11nhp-dzs1tg.github.io/chinese/terms.html`
-   - Authorized domains: `bkl11nhp-dzs1tg.github.io`
+   - Application home page: `https://bkl11nhp-git.github.io/chinese/`
+   - Privacy policy: `https://bkl11nhp-git.github.io/chinese/privacy.html`
+   - Terms of service: `https://bkl11nhp-git.github.io/chinese/terms.html`
+   - Authorized domains: `bkl11nhp-git.github.io`
    - Không tải logo lên (có logo thì phải chờ Google xác minh).
 3. **Clients → Create client → Web application**. Ở **Authorized JavaScript origins** thêm:
-   - `https://bkl11nhp-dzs1tg.github.io`
+   - `https://bkl11nhp-git.github.io`
    - `http://localhost:5173` và `http://localhost`
 4. Chép **Client ID** (dạng `….apps.googleusercontent.com`). Không cần Client secret.
 5. Khi chạy thật: mục **Audience → Publish app**, nếu không chỉ tài khoản test đăng nhập được.
@@ -73,13 +73,13 @@ App đang chứa bài khóa, từ vựng, câu bài tập **chép từ giáo tr�
 ```bash
 npm i -g @bubblewrap/cli
 mkdir android-app && cd android-app
-bubblewrap init --manifest https://bkl11nhp-dzs1tg.github.io/chinese/manifest.webmanifest
+bubblewrap init --manifest https://bkl11nhp-git.github.io/chinese/manifest.webmanifest
 bubblewrap build
 ```
 
 Khi được hỏi:
 
-- **Package ID**: ví dụ `io.github.bkl11nhp_dzs1tg.chinese`. Không đổi được sau khi đăng.
+- **Package ID**: ví dụ `io.github.bkl11nhp_git.chinese`. Không đổi được sau khi đăng.
 - **Start URL**: `/chinese/#/today`
 - **Notification delegation**: Yes
 - **Signing key**: tạo mới, đặt mật khẩu.
@@ -94,7 +94,7 @@ Kiểm tra `targetSdkVersion` trong `app/build.gradle` phải **từ 36** (Andro
 
 File phải nằm ở **gốc tên miền**, nên cần thêm một repo riêng:
 
-1. Tạo repo tên đúng `bkl11nhp-dzs1tg.github.io`, bật Pages.
+1. Tạo repo tên đúng `bkl11nhp-git.github.io`, bật Pages.
 2. Thêm file rỗng `.nojekyll` (không có thì thư mục `.well-known` không được xuất bản).
 3. Thêm `.well-known/assetlinks.json`:
 
@@ -103,7 +103,7 @@ File phải nằm ở **gốc tên miền**, nên cần thêm một repo riêng:
   "relation": ["delegate_permission/common.handle_all_urls"],
   "target": {
     "namespace": "android_app",
-    "package_name": "io.github.bkl11nhp_dzs1tg.chinese",
+    "package_name": "io.github.bkl11nhp_git.chinese",
     "sha256_cert_fingerprints": ["SHA256_KHOA_CUA_PLAY", "SHA256_KHOA_UPLOAD"]
   }
 }]
@@ -112,14 +112,14 @@ File phải nằm ở **gốc tên miền**, nên cần thêm một repo riêng:
 - Khóa của Play: Play Console, mục **App signing**. Đây là khóa quyết định khi người dùng cài từ Play.
 - Khóa upload: `keytool -list -v -keystore android.keystore`, dùng khi cài thử file APK.
 
-Mở `https://bkl11nhp-dzs1tg.github.io/.well-known/assetlinks.json` thấy nội dung là được.
+Mở `https://bkl11nhp-git.github.io/.well-known/assetlinks.json` thấy nội dung là được.
 
 ### B4. Khai báo trên Play Console
 
 | Mục | Điền |
 |---|---|
-| Privacy policy | `https://bkl11nhp-dzs1tg.github.io/chinese/privacy.html` |
-| Account deletion URL | `https://bkl11nhp-dzs1tg.github.io/chinese/privacy.html#xoa` |
+| Privacy policy | `https://bkl11nhp-git.github.io/chinese/privacy.html` |
+| Account deletion URL | `https://bkl11nhp-git.github.io/chinese/privacy.html#xoa` |
 | Data safety | Tên đăng nhập, mã người dùng Google, hoạt động trong app (tiến độ). Mã hóa khi truyền: có. Xóa được: có. Chia sẻ cho quảng cáo: không |
 | Ads | Không |
 | Target audience | Nên chọn từ 13 tuổi trở lên (chọn trẻ em có thêm yêu cầu) |

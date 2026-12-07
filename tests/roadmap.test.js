@@ -62,9 +62,9 @@ describe('lộ trình', () => {
       for (const s of r) expect(s.min).toBeGreaterThan(0);
     }
     const w = buildRoadmap({ track: 'lesson', minutes: 10, lessons: big, ranked })[0];
-    expect(w).toMatchObject({ key: 'words', goal: 30 });
-    expect(w.href).toContain('&n=30');
-    expect(stepDone(w, { lessonState: () => ({ st: { ...st, total: 48, learned: 30 }, p: null }) })).toBe(true);
+    expect(w).toMatchObject({ key: 'words', goal: 21 });
+    expect(w.href).toContain('&n=21');
+    expect(stepDone(w, { lessonState: () => ({ st: { ...st, total: 48, learned: 21 }, p: null }) })).toBe(true);
   });
   it('đổi phút hoặc đổi kiểu giữ bước đã xong, không lặp lại, tổng vẫn khớp', () => {
     const first = buildRoadmap({ track: 'mix', minutes: 20, due: 12, lessons: ls, ranked });
@@ -125,5 +125,27 @@ describe('nhìn hình', () => {
   });
   it('thiếu gói hình thì không tạo câu', () => {
     expect(buildPictureSet({ cards: [{ id: 'a', hanzi: '书', pinyin: 'shū', meaning: 'sách' }] })).toEqual([]);
+  });
+});
+
+describe('học phần nhỏ → ôn → đi tiếp', () => {
+  it('học một phần từ mới thì có bước ôn ngay sau, và chưa sang bước khác của bài', () => {
+    const big = lessonSteps(lesson, { ...st, total: 60, learned: 0 }, null, { pictures: 8, sentences: 6 });
+    const r = buildRoadmap({ track: 'lesson', minutes: 10, lessons: big, ranked: [] });
+    const k = r.findIndex((x) => x.key === 'words');
+    expect(r[k].goal).toBeDefined();
+    expect(r[k + 1].kind).toBe('recap');
+    expect(r.filter((x) => x.kind === 'lesson' && x.key !== 'words')).toHaveLength(0);
+  });
+  it('học hết từ của bài thì ôn rồi đi tiếp các bước của bài', () => {
+    const small = lessonSteps(lesson, { ...st, total: 6, learned: 0 }, null, { pictures: 8, sentences: 6 });
+    const r = buildRoadmap({ track: 'lesson', minutes: 30, lessons: small, ranked: [] });
+    const keys = r.map((x) => x.key);
+    expect(keys.slice(0, 3)).toEqual(['words', 'vocab', 'picture']);
+  });
+  it('bước ôn xong khi đã luyện từ vựng sau lúc lập', () => {
+    const step = { kind: 'recap', key: 'vocab', since: 100 };
+    expect(stepDone(step, { skillStats: { vocab: { at: 50 } } })).toBe(false);
+    expect(stepDone(step, { skillStats: { vocab: { at: 150 } } })).toBe(true);
   });
 });

@@ -1,7 +1,7 @@
 // Định nghĩa các store IndexedDB (mục 6.1).
 
 export const DB_NAME = 'chinese-study';
-export const DB_VERSION = 3;
+export const DB_VERSION = 4;
 
 export const STORES = {
   cards: { keyPath: 'id', indexes: { lesson_id: 'lesson_id' } },
@@ -22,11 +22,13 @@ export const STORES = {
   known_words: { keyPath: 'word', since: 2 },
   // Đồng bộ nhiều thiết bị (phiên bản 3): băm của bản đã đồng bộ, theo từng store.
   sync_meta: { keyPath: 'store', since: 3 },
+  // Nhật ký học tập (phiên bản 4): mỗi ngày một bản ghi.
+  journal: { keyPath: 'date', since: 4 },
 };
 
 /** Store được đưa vào bản xuất/sao lưu JSON. */
 export const EXPORT_STORES = [
   'cards', 'card_state', 'lessons', 'exercises', 'lesson_progress',
   'review_events', 'study_sessions', 'settings',
-  'readings', 'reading_progress', 'word_lookups', 'known_words',
+  'readings', 'reading_progress', 'word_lookups', 'known_words', 'journal',
 ];
