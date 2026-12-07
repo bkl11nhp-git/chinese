@@ -89,12 +89,13 @@ export async function render(root, ctx, { params = {} } = {}) {
     h('div', { class: 'jr-date' }, h('strong', {}, day === today ? 'Hôm nay' : dateLabel(day)), day === today ? h('span', {}, dateLabel(day)) : null),
     h('a', { class: ['btn', 'tinted', 'icon-only', 'jr-next', next ? '' : 'disabled'], href: next ? `#/journal/${next}` : null, 'aria-label': 'Ngày sau' }, icon('chevron')));
 
-  const recent = days.slice(0, 30).map((k) => {
+  const recent = days.slice(0, 10).map((k) => {
     const e = k === day ? entry : byDate.get(k);
-    const s = e?.auto || (k === day ? a : null);
+    const fresh = k === day ? a : summaryOf(k);
+    const s = hasAuto(fresh) ? fresh : e?.auto;
     return h('a', { class: ['jr-day', k === day ? 'on' : ''], href: `#/journal/${k}` },
       h('span', { class: 'jr-d' }, shortLabel(k)),
-      h('span', { class: 'grow' }, s && hasAuto(s) ? `${s.minutes}′ · ${s.newWords.length} từ mới · ${s.answers} câu` : '—'),
+      h('span', { class: 'grow' }, s && hasAuto(s) ? `${s.minutes}′ · ${s.newWords.length} từ mới · ${s.answers} câu` : 'Chưa học'),
       hasNotes(e) ? icon('pencil') : null);
   });
 
@@ -103,7 +104,7 @@ export async function render(root, ctx, { params = {} } = {}) {
     h('div', { class: 'jr' },
       h('article', { class: 'jr-page glass' }, nav, ...autoBlock,
         h('div', { class: 'jr-notes' }, NOTE_FIELDS.map(field))),
-      h('section', { class: 'jr-days' }, h('h2', {}, 'Các ngày đã học'), recent)));
+      h('section', { class: 'jr-days glass' }, h('h2', {}, 'Các ngày đã học'), recent)));
 
   return () => { if (timer) save(); };
 }
