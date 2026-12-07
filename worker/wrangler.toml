@@ -4,11 +4,11 @@ compatibility_date = "2026-11-01"
 
 # Địa chỉ trang web được phép gọi API (GitHub Pages của bạn), cách nhau bằng dấu phẩy.
 [vars]
-ALLOWED_ORIGINS = "https://bkl11nhp-dzs1tg.github.io,http://localhost:5173"
+ALLOWED_ORIGINS = "https://bkl11nhp-git.github.io,http://localhost:5173"
 # Đăng nhập Google: OAuth Client ID (loại Web). Để trống = tắt. Xem docs/GOOGLE_PLAY.md.
 GOOGLE_CLIENT_ID = "264935837411-cfgnoev3ser5vf8o1fnpmq5d7au8ug4r.apps.googleusercontent.com"
 VAPID_PUBLIC = "BPfSxSSj-YLmIyeVF-NbAyjanjLcAuTagTSxSVd7LGlsXy2M8vkD9PvF9FKG_F0FlACGqPSmfxmeSxDmbZEIbUU"
-VAPID_SUBJECT = "https://bkl11nhp-dzs1tg.github.io/chinese/"
+VAPID_SUBJECT = "https://bkl11nhp-git.github.io/chinese/"
 
 [[d1_databases]]
 binding = "DB"
