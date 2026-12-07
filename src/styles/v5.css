@@ -214,15 +214,12 @@
 .jr-date { flex: 1; text-align: center; display: flex; flex-direction: column; }
 .jr-date strong { font-size: 20px; }
 .jr-date span { font-size: 13px; color: var(--muted); }
-.jr-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
-.jr-stat { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 12px 6px; border-radius: 16px; background: var(--surface); text-align: center; }
-.jr-stat svg { width: 20px; height: 20px; color: var(--accent); }
-.jr-stat strong { font-size: 20px; }
-.jr-stat span { font-size: 12px; color: var(--muted); }
-@media (max-width: 420px) { .jr-stats { grid-template-columns: repeat(2, 1fr); } }
+.jr-stats { grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.jr-stats .tile { margin: 0; }
+@media (max-width: 640px) { .jr-stats { grid-template-columns: 1fr 1fr; } }
 .jr-sec h3 { margin: 0 0 8px; font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--accent-ink); }
 .jr-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-.jr-list li { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 12px; background: var(--surface); }
+.jr-list li { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 14px; background: var(--surface); border: 1.5px solid var(--line); }
 .jr-list li a { flex: 1; color: inherit; font-weight: 600; text-decoration: none; }
 .jr-list .grow { flex: 1; }
 .jr-score { font-weight: 700; font-variant-numeric: tabular-nums; }

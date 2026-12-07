@@ -63,13 +63,14 @@ export async function render(root, ctx, { params = {} } = {}) {
   };
 
   const rate = a.answers ? Math.round((a.correct / a.answers) * 100) : null;
-  const chip = (ic, value, label) => h('div', { class: 'jr-stat' }, icon(ic), h('strong', {}, value), h('span', {}, label));
+  // Ô số giống trang Thống kê.
+  const chip = (ic, value, label) => h('div', { class: 'tile px-box' }, h('div', { class: 'tile-ic' }, icon(ic)), h('div', { class: 'value' }, value), h('div', { class: 'label' }, label));
   const words = (list, cls) => h('div', { class: ['jr-words', cls] }, list.map((w) => h('span', { class: 'han', lang: 'zh-CN' }, w)));
 
   const studied = hasAuto(a);
   const autoBlock = studied ? [
-    h('div', { class: 'jr-stats' },
-      chip('clock', `${a.minutes}′`, 'thời gian'),
+    h('div', { class: 'grid jr-stats' },
+      chip('clock', `${a.minutes} phút`, 'thời gian'),
       chip('sparkle', String(a.newWords.length), 'từ mới'),
       chip('repeat', String(a.reviewed), 'thẻ đã ôn'),
       chip('target', rate == null ? '—' : `${rate}%`, `đúng ${a.correct}/${a.answers}`)),
@@ -116,6 +117,6 @@ export function journalLink(todayEvents = [], minutes = 0) {
   return h('a', { class: 'jr-link glass', href: `#/journal/${dayKey(startOfDay(Date.now()))}` },
     h('span', { class: 'sk-ic' }, icon('notebook')),
     h('span', { class: 'grow' }, h('strong', {}, 'Nhật ký hôm nay'),
-      h('span', { class: 'sk-desc' }, n || fresh || minutes ? `${minutes}′ · ${fresh} từ mới · ${n} câu` : 'Chưa có gì')),
+      h('span', { class: 'sk-desc' }, n || fresh || minutes >= 1 ? `${Math.round(minutes)} phút · ${fresh} từ mới · ${n} câu` : 'Chưa học')),
     icon('chevron'));
 }
