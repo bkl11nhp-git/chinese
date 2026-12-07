@@ -23,48 +23,76 @@ const GROUPS = [
 ];
 const groupOf = (act) => GROUPS.find(([, acts]) => acts.includes(act))?.[0] || null;
 
+/** Một từ trong nhật ký: đủ để đọc lại mà không cần dữ liệu thẻ. */
+const wordOf = (c) => ({ hanzi: c.hanzi, pinyin: c.pinyin || '', meaning: c.meaning || '' });
+
 /**
- * Tổng hợp một ngày.
- * @returns {{ date, minutes, newWords: string[], reviewed: number, answers: number, correct: number,
- *   skills: Array<{label, total, correct}>, weak: string[], lessons: Array<{id, unit, title, status, test_best}> }}
+ * Tổng hợp nội dung một ngày (từ nào, luyện gì, đúng sai ra sao).
+ * @returns {{ date, minutes, answers, correct,
+ *   newWords: Word[], skills: Array<{label, total, correct, words: Array<Word & {ok, wrong}>}>,
+ *   weak: Word[], grammar: Array<{lesson, unit, title, note}>, lessons: Array<{id, unit, title, status, test_best}> }}
  */
 export function daySummary({ dayStart, events = [], sessions = [], cardsById = new Map(), lessons = [], progress = [] }) {
   const end = addDays(dayStart, 1);
-  const evs = events.filter((e) => e.created_at >= dayStart && e.created_at < end).sort((a, b) => a.created_at - b.created_at);
-  const hz = (id) => cardsById.get(id)?.hanzi;
-  const uniq = (arr) => [...new Set(arr.filter(Boolean))];
-  const newWords = uniq(evs.filter((e) => e.activity === 'new').map((e) => hz(e.card_id)));
-  const reviewed = new Set(evs.filter((e) => e.activity === 'review' || e.activity === 'relearn').map((e) => e.card_id)).size;
+  const inDay = (t) => (t ?? 0) >= dayStart && (t ?? 0) < end;
+  const evs = events.filter((e) => inDay(e.created_at)).sort((a, b) => a.created_at - b.created_at);
+  const card = (id) => cardsById.get(id);
+  const newWords = [];
+  const seenNew = new Set();
+  for (const e of evs) if (e.activity === 'new' && !seenNew.has(e.card_id) && card(e.card_id)) { seenNew.add(e.card_id); newWords.push(wordOf(card(e.card_id))); }
   const graded = evs.filter((e) => e.activity !== 'new' && e.quality != null);
+  // Mỗi kỹ năng: các từ đã luyện, kết quả lần cuối và số lần sai.
   const skills = new Map();
+  const byCard = new Map();
   for (const e of graded) {
+    const ok = e.quality >= 3;
     const label = groupOf(e.activity);
-    if (!label) continue;
-    const s = skills.get(label) || { label, total: 0, correct: 0 };
-    s.total++;
-    if (e.quality >= 3) s.correct++;
-    skills.set(label, s);
+    if (label) {
+      const s = skills.get(label) || { label, total: 0, correct: 0, byId: new Map() };
+      s.total++;
+      if (ok) s.correct++;
+      const c = card(e.card_id);
+      if (c) { const w = s.byId.get(e.card_id) || { ...wordOf(c), ok, wrong: 0 }; w.ok = ok; if (!ok) w.wrong++; s.byId.set(e.card_id, w); }
+      skills.set(label, s);
+    }
+    if (e.card_id) (byCard.get(e.card_id) || byCard.set(e.card_id, []).get(e.card_id)).push(ok);
   }
   // Cần lưu ý: sai từ 2 lần trở lên, hoặc lần cuối trong ngày vẫn sai.
-  const byCard = new Map();
-  for (const e of graded) if (e.card_id) (byCard.get(e.card_id) || byCard.set(e.card_id, []).get(e.card_id)).push(e.quality >= 3);
-  const weak = [...byCard].filter(([, r]) => r.filter((x) => !x).length >= 2 || r.at(-1) === false)
+  const weak = [...byCard].filter(([id, r]) => card(id) && (r.filter((x) => !x).length >= 2 || r.at(-1) === false))
     .sort((a, b) => b[1].filter((x) => !x).length - a[1].filter((x) => !x).length)
-    .map(([id]) => hz(id)).filter(Boolean);
-  const touched = progress.filter((p) => (p.updated_at ?? 0) >= dayStart && (p.updated_at ?? 0) < end);
+    .slice(0, 20).map(([id]) => wordOf(card(id)));
+  const touched = progress.filter((p) => inDay(p.updated_at));
   const lessonList = touched.map((p) => {
     const l = lessons.find((x) => x.id === p.lesson_id);
     return { id: p.lesson_id, unit: l?.unit ?? null, title: l?.title_vi || l?.title || '', status: p.status || null, test_best: p.test_best ?? null };
   }).sort((a, b) => (a.unit ?? 0) - (b.unit ?? 0));
+  // Ngữ pháp đánh dấu "đã hiểu" trong ngày.
+  const grammar = [];
+  for (const p of progress) {
+    const l = lessons.find((x) => x.id === p.lesson_id);
+    for (const [gid, t] of Object.entries(p.grammar_at || {})) {
+      if (!inDay(t) || !(p.grammar_done || []).includes(gid)) continue;
+      const g = l?.grammar_points?.find((x) => x.id === gid);
+      if (g) grammar.push({ lesson: p.lesson_id, unit: l.unit ?? null, title: g.title, note: g.note || '' });
+    }
+  }
   return {
     date: dayKey(dayStart),
     minutes: Math.round(totalMs(sessions, dayStart, end) / 60000),
-    newWords, reviewed,
     answers: graded.length, correct: graded.filter((e) => e.quality >= 3).length,
-    skills: [...skills.values()].sort((a, b) => b.total - a.total),
-    weak: uniq(weak).slice(0, 20),
+    newWords,
+    skills: [...skills.values()].sort((a, b) => b.total - a.total)
+      .map(({ byId, ...s }) => ({ ...s, words: [...byId.values()].sort((a, b) => b.wrong - a.wrong) })),
+    weak, grammar,
     lessons: lessonList,
   };
+}
+
+/** Bản tự ghi cũ (chỉ có chữ Hán) → dạng mới. */
+export function normalizeAuto(a) {
+  if (!a) return a;
+  const w = (x) => (typeof x === 'string' ? { hanzi: x, pinyin: '', meaning: '' } : x);
+  return { grammar: [], lessons: [], ...a, newWords: (a.newWords || []).map(w), weak: (a.weak || []).map(w), skills: (a.skills || []).map((s) => ({ words: [], ...s })) };
 }
 
 /** Ngày có học (có sự kiện hoặc buổi học) hoặc có ghi chép, mới nhất trước. */

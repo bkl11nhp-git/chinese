@@ -4,7 +4,7 @@
 
 import { h, mount } from '../../ui/dom.js';
 import { icon } from '../../ui/icons.js';
-import { daySummary, journalDays, NOTE_FIELDS, hasNotes } from '../../core/journal.js';
+import { daySummary, journalDays, NOTE_FIELDS, hasNotes, normalizeAuto } from '../../core/journal.js';
 import { dayKey, startOfDay } from '../../core/stats.js';
 import { sameRecord } from '../../core/syncmerge.js';
 
@@ -28,7 +28,7 @@ export async function render(root, ctx, { params = {} } = {}) {
   // Phần tự ghi được chụp lại vào nhật ký (để còn trên tài khoản, xem được ở máy khác).
   const auto = summaryOf(day);
   let entry = byDate.get(day) || { date: day, edited: {} };
-  const keepAuto = hasAuto(auto) ? auto : entry.auto;
+  const keepAuto = hasAuto(auto) ? auto : normalizeAuto(entry.auto);
   if (keepAuto && !sameRecord(keepAuto, entry.auto)) {
     entry = { ...entry, auto: keepAuto, updated_at: Date.now() };
     await ctx.repo.put('journal', entry);
@@ -62,41 +62,42 @@ export async function render(root, ctx, { params = {} } = {}) {
     return h('label', { class: ['jr-field', `jr-${k}`] }, h('span', { class: 'jr-label' }, label), ta);
   };
 
-  const rate = a.answers ? Math.round((a.correct / a.answers) * 100) : null;
-  // Ô số giống trang Thống kê.
-  const chip = (ic, value, label) => h('div', { class: 'tile px-box' }, h('div', { class: 'tile-ic' }, icon(ic)), h('div', { class: 'value' }, value), h('div', { class: 'label' }, label));
-  const words = (list, cls) => h('div', { class: ['jr-words', cls] }, list.map((w) => h('span', { class: 'han', lang: 'zh-CN' }, w)));
+  // Từ: chữ Hán + pinyin + nghĩa. ok=false: luyện sai (đỏ), wrong>1: số lần sai.
+  const wordCard = (w, cls = '') => h('span', { class: ['jr-w', cls, w.ok === false ? 'no' : ''], title: w.meaning || '' },
+    h('span', { class: 'han', lang: 'zh-CN' }, w.hanzi),
+    w.pinyin ? h('small', { class: 'py' }, w.pinyin) : null,
+    w.meaning ? h('small', {}, w.meaning) : null,
+    w.wrong > 1 ? h('i', { class: 'jr-x' }, `sai ${w.wrong}`) : null);
+  const sec = (title, ...kids) => h('section', { class: 'jr-sec' }, h('h3', {}, title), ...kids);
 
   const studied = hasAuto(a);
   const autoBlock = studied ? [
-    h('div', { class: 'grid jr-stats' },
-      chip('clock', `${a.minutes} phút`, 'thời gian'),
-      chip('sparkle', String(a.newWords.length), 'từ mới'),
-      chip('repeat', String(a.reviewed), 'thẻ đã ôn'),
-      chip('target', rate == null ? '—' : `${rate}%`, `đúng ${a.correct}/${a.answers}`)),
-    a.lessons.length ? h('section', { class: 'jr-sec' }, h('h3', {}, 'Bài đã học'),
+    a.lessons.length ? sec('Bài đã học',
       h('ul', { class: 'jr-list' }, a.lessons.map((l) => h('li', {},
         h('a', { href: `#/lesson/${encodeURIComponent(l.id)}` }, `Bài ${l.unit ?? ''}`, l.title ? ` · ${l.title}` : ''),
         l.status === 'done' ? h('span', { class: 'badge good' }, 'Hoàn thành') : l.test_best != null ? h('span', { class: 'badge' }, `Kiểm tra ${Math.round(l.test_best * 100)}%`) : null)))) : null,
-    a.skills.length ? h('section', { class: 'jr-sec' }, h('h3', {}, 'Đã luyện'),
-      h('ul', { class: 'jr-list' }, a.skills.map((s) => h('li', {}, h('span', { class: 'grow' }, s.label),
-        h('span', { class: ['jr-score', s.correct / s.total >= 0.8 ? 'good' : s.correct / s.total < 0.5 ? 'bad' : ''] }, `${s.correct}/${s.total}`))))) : null,
-    a.newWords.length ? h('section', { class: 'jr-sec' }, h('h3', {}, 'Từ mới'), words(a.newWords)) : null,
-    a.weak.length ? h('section', { class: 'jr-sec' }, h('h3', {}, 'Từ hay sai'), words(a.weak, 'weak')) : null,
+    a.newWords.length ? sec('Từ mới', h('div', { class: 'jr-words' }, a.newWords.map((w) => wordCard(w, 'new')))) : null,
+    a.grammar.length ? sec('Ngữ pháp đã hiểu',
+      h('ul', { class: 'jr-list jr-gram' }, a.grammar.map((g) => h('li', {}, h('div', {}, h('strong', {}, g.title), g.note ? h('p', {}, g.note) : null))))) : null,
+    a.skills.length ? sec('Đã luyện', ...a.skills.map((sk) => h('div', { class: 'jr-skill' },
+      h('div', { class: 'jr-skill-h' }, h('strong', {}, sk.label),
+        h('span', { class: ['jr-score', sk.correct / sk.total >= 0.8 ? 'good' : sk.correct / sk.total < 0.5 ? 'bad' : ''] }, `đúng ${sk.correct}/${sk.total}`)),
+      sk.words.length ? h('div', { class: 'jr-words' }, sk.words.map((w) => wordCard(w))) : null))) : null,
+    a.weak.length ? sec('Từ cần nhớ lại', h('div', { class: 'jr-words' }, a.weak.map((w) => wordCard({ ...w, ok: false })))) : null,
   ] : [h('p', { class: 'jr-empty' }, day === today ? 'Hôm nay chưa học.' : 'Ngày này không có buổi học.')];
 
   const nav = h('div', { class: 'jr-nav' },
     h('a', { class: ['btn', 'tinted', 'icon-only', prev ? '' : 'disabled'], href: prev ? `#/journal/${prev}` : null, 'aria-label': 'Ngày trước' }, icon('back')),
-    h('div', { class: 'jr-date' }, h('strong', {}, day === today ? 'Hôm nay' : dateLabel(day)), day === today ? h('span', {}, dateLabel(day)) : null),
+    h('div', { class: 'jr-date' }, h('strong', {}, day === today ? 'Hôm nay' : dateLabel(day)), h('span', {}, [day === today ? dateLabel(day) : null, studied && a.minutes ? `học ${a.minutes} phút` : null].filter(Boolean).join(' · '))),
     h('a', { class: ['btn', 'tinted', 'icon-only', 'jr-next', next ? '' : 'disabled'], href: next ? `#/journal/${next}` : null, 'aria-label': 'Ngày sau' }, icon('chevron')));
 
   const recent = days.slice(0, 10).map((k) => {
     const e = k === day ? entry : byDate.get(k);
     const fresh = k === day ? a : summaryOf(k);
-    const s = hasAuto(fresh) ? fresh : e?.auto;
+    const s = hasAuto(fresh) ? fresh : normalizeAuto(e?.auto);
     return h('a', { class: ['jr-day', k === day ? 'on' : ''], href: `#/journal/${k}` },
       h('span', { class: 'jr-d' }, shortLabel(k)),
-      h('span', { class: 'grow' }, s && hasAuto(s) ? `${s.minutes}′ · ${s.newWords.length} từ mới · ${s.answers} câu` : 'Chưa học'),
+      h('span', { class: 'grow' }, s && hasAuto(s) ? [s.newWords.slice(0, 4).map((w) => w.hanzi).join(' '), s.skills.map((x) => x.label).slice(0, 2).join(', ')].filter(Boolean).join(' · ') || `${s.minutes} phút` : 'Chưa học'),
       hasNotes(e) ? icon('pencil') : null);
   });
 

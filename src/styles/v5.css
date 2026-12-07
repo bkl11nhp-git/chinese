@@ -226,8 +226,6 @@
 .jr-score.good { color: var(--good); }
 .jr-score.bad { color: var(--bad); }
 .jr-words { display: flex; flex-wrap: wrap; gap: 8px; }
-.jr-words span { font-size: 20px; padding: 4px 12px; border-radius: 12px; background: var(--accent-soft); color: var(--accent-ink); }
-.jr-words.weak span { background: color-mix(in srgb, var(--bad) 14%, transparent); color: var(--bad); }
 .jr-empty { margin: 0; color: var(--muted); text-align: center; padding: 8px 0; }
 .jr-notes { display: grid; gap: 14px; }
 .jr-field { display: flex; flex-direction: column; gap: 6px; }
@@ -261,3 +259,20 @@
 
 .jr-days { padding: 18px 14px 14px; border-radius: 22px; }
 .jr-days h2 { padding: 0 6px; }
+
+/* Nhật ký: thẻ từ (chữ, pinyin, nghĩa) */
+.jr-words { gap: 10px; }
+.jr-w { position: relative; display: inline-flex; flex-direction: column; align-items: center; gap: 1px; min-width: 76px; max-width: 150px; padding: 8px 12px 9px; border-radius: 14px; background: var(--surface); border: 1.5px solid var(--line); text-align: center; }
+.jr-w .han { font-size: 24px; line-height: 1.2; color: var(--ink); }
+.jr-w small { font-size: 12px; color: var(--muted); line-height: 1.3; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.jr-w small.py { color: var(--accent-ink); font-weight: 600; }
+.jr-w.new { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 30%, transparent); }
+.jr-w.no { border-color: color-mix(in srgb, var(--bad) 45%, transparent); background: color-mix(in srgb, var(--bad) 7%, var(--surface)); }
+.jr-w.no .han { color: var(--bad); }
+.jr-x { position: absolute; top: -8px; right: -6px; font-style: normal; font-size: 10px; font-weight: 800; padding: 1px 6px; border-radius: 99px; background: var(--bad); color: #fff; }
+.jr-skill { padding: 12px 0 4px; }
+.jr-skill + .jr-skill { border-top: 1px dashed var(--line); }
+.jr-skill-h { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.jr-gram li { align-items: flex-start; }
+.jr-gram p { margin: 4px 0 0; font-size: 14px; color: var(--muted); }
+.jr-day .grow { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

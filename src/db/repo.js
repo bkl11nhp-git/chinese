@@ -194,7 +194,10 @@ export function createRepo(db) {
     const old = (await req(s.get(lessonId))) || { lesson_id: lessonId, status: 'todo', best_score: null, attempts: 0 };
     const set = new Set(old.grammar_done || []);
     if (understood) set.add(grammarId); else set.delete(grammarId);
-    const next = { ...old, grammar_done: [...set], updated_at: now };
+    // grammar_at: lúc đánh dấu "đã hiểu" từng điểm (để nhật ký ghi ngày hôm đó hiểu điểm nào).
+    const at = { ...(old.grammar_at || {}) };
+    if (understood) at[grammarId] = now; else delete at[grammarId];
+    const next = { ...old, grammar_done: [...set], grammar_at: at, updated_at: now };
     s.put(next);
     await done(tx);
     return next;
