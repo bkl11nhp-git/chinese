@@ -48,11 +48,12 @@ export function daySummary({ dayStart, events = [], sessions = [], cardsById = n
     const ok = e.quality >= 3;
     const label = groupOf(e.activity);
     if (label) {
-      const s = skills.get(label) || { label, total: 0, correct: 0, byId: new Map() };
+      const s = skills.get(label) || { label, total: 0, correct: 0, byId: new Map(), byZh: new Map() };
       s.total++;
       if (ok) s.correct++;
       const c = card(e.card_id);
       if (c) { const w = s.byId.get(e.card_id) || { ...wordOf(c), ok, wrong: 0 }; w.ok = ok; if (!ok) w.wrong++; s.byId.set(e.card_id, w); }
+      else if (e.item?.zh) { const x = s.byZh.get(e.item.zh) || { zh: e.item.zh, vi: e.item.vi || '', ok, wrong: 0 }; x.ok = ok; if (!ok) x.wrong++; s.byZh.set(e.item.zh, x); }
       skills.set(label, s);
     }
     if (e.card_id) (byCard.get(e.card_id) || byCard.set(e.card_id, []).get(e.card_id)).push(ok);
@@ -82,7 +83,7 @@ export function daySummary({ dayStart, events = [], sessions = [], cardsById = n
     answers: graded.length, correct: graded.filter((e) => e.quality >= 3).length,
     newWords,
     skills: [...skills.values()].sort((a, b) => b.total - a.total)
-      .map(({ byId, ...s }) => ({ ...s, words: [...byId.values()].sort((a, b) => b.wrong - a.wrong) })),
+      .map(({ byId, byZh, ...s }) => ({ ...s, words: [...byId.values()].sort((a, b) => b.wrong - a.wrong), sentences: [...byZh.values()].slice(0, 30) })),
     weak, grammar,
     lessons: lessonList,
   };
@@ -92,7 +93,7 @@ export function daySummary({ dayStart, events = [], sessions = [], cardsById = n
 export function normalizeAuto(a) {
   if (!a) return a;
   const w = (x) => (typeof x === 'string' ? { hanzi: x, pinyin: '', meaning: '' } : x);
-  return { grammar: [], lessons: [], ...a, newWords: (a.newWords || []).map(w), weak: (a.weak || []).map(w), skills: (a.skills || []).map((s) => ({ words: [], ...s })) };
+  return { grammar: [], lessons: [], ...a, newWords: (a.newWords || []).map(w), weak: (a.weak || []).map(w), skills: (a.skills || []).map((s) => ({ words: [], sentences: [], ...s })) };
 }
 
 /** Ngày có học (có sự kiện hoặc buổi học) hoặc có ghi chép, mới nhất trước. */

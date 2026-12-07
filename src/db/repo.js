@@ -86,8 +86,8 @@ export function createRepo(db) {
   }
 
   /** Ghi một lượt làm bài không gắn với từ nào (câu bài khóa, hỏi đáp…) để thống kê theo kỹ năng. */
-  async function logActivity({ activity, quality, sessionId = null, now = Date.now() }) {
-    const event = { id: uuid(), card_id: null, quality, activity, session_id: sessionId, created_at: now };
+  async function logActivity({ activity, quality, sessionId = null, now = Date.now(), item = null }) {
+    const event = { id: uuid(), card_id: null, quality, activity, session_id: sessionId, created_at: now, ...(item ? { item } : {}) };
     await put('review_events', event);
     return event;
   }

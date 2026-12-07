@@ -66,7 +66,7 @@ export async function render(root, ctx, { params }) {
     const list = saved?.exercises || questions;
     runner = exerciseRunner({
       shell, exercises: list, mode: 'test', rate: s.tts_rate, ...resumeOpts(RESUME_ID, saved, list),
-      onAnswer: (ex, ok) => recordAnswer(ctx.repo, relatedCardIds(ex, lessonCards), ok, { activity: 'test', sessionId: tracker.session.id, mode: 'log' }),
+      onAnswer: (ex, ok) => recordAnswer(ctx.repo, relatedCardIds(ex, lessonCards), ok, { activity: 'test', sessionId: tracker.session.id, mode: 'log', ex }),
       onDone: (r) => finish(r),
     });
   }

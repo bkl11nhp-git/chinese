@@ -250,7 +250,7 @@ export async function renderSkill(root, ctx, { params, query = {} }) {
       shell, exercises, mode: 'practice', rate: s.tts_rate, ...resumeOpts(RESUME_ID, saved, exercises),
       onAnswer: async (ex, ok) => {
         if (!ok) for (const id of ex.card_ids || []) wrong.add(id);
-        await recordAnswer(ctx.repo, ex.card_ids, ok, { activity: ex.activity || `practice-${skill.id}`, sessionId: tracker.session.id });
+        await recordAnswer(ctx.repo, ex.card_ids, ok, { activity: ex.activity || `practice-${skill.id}`, sessionId: tracker.session.id, ex });
       },
       onDone: async (r) => {
         clearResume(RESUME_ID);

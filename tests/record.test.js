@@ -13,6 +13,6 @@ describe('ghi kết quả từng câu', () => {
   it('câu không gắn từ (hội thoại, đọc hiểu…): vẫn ghi một lượt', async () => {
     const r = repo();
     await recordAnswer(r, [], false, { activity: 'practice-reading' });
-    expect(r.logActivity).toHaveBeenCalledWith({ activity: 'practice-reading', quality: 2, sessionId: null });
+    expect(r.logActivity).toHaveBeenCalledWith({ activity: 'practice-reading', quality: 2, sessionId: null, item: null });
   });
 });

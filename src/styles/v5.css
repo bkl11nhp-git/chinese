@@ -276,3 +276,15 @@
 .jr-gram li { align-items: flex-start; }
 .jr-gram p { margin: 4px 0 0; font-size: 14px; color: var(--muted); }
 .jr-day .grow { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Không để nội dung dài (dòng tóm tắt, tên bài) đẩy trang rộng hơn màn hình */
+.jr { grid-template-columns: minmax(0, 1fr); }
+.jr > *, .jr-page > *, .jr-list li, .jr-list li > * { min-width: 0; }
+.jr-list li a { overflow-wrap: anywhere; }
+@media (min-width: 960px) { .jr { grid-template-columns: minmax(0, 1fr) 320px; } }
+.jr-sents { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+.jr-sents li { position: relative; display: flex; flex-direction: column; gap: 2px; padding: 9px 12px; border-radius: 12px; background: var(--surface); border: 1.5px solid var(--line); min-width: 0; }
+.jr-sents .han { font-size: 18px; overflow-wrap: anywhere; }
+.jr-sents small { font-size: 13px; color: var(--muted); }
+.jr-sents li.no { border-color: color-mix(in srgb, var(--bad) 45%, transparent); background: color-mix(in srgb, var(--bad) 7%, var(--surface)); }
+.jr-sents li.no .han { color: var(--bad); }
+.jr-sents .jr-x { top: -7px; right: 8px; }

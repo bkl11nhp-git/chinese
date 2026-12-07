@@ -32,7 +32,7 @@ export async function render(root, ctx, { params }) {
       shell, exercises: list, ...resumeOpts(RESUME_ID, saved, list), mode: 'practice', rate: ctx.settings.tts_rate,
       onAnswer: async (ex, ok) => {
         if (!ok) relatedCardIds(ex, lessonCards).forEach((id) => wrongCards.add(id));
-        await recordAnswer(ctx.repo, relatedCardIds(ex, lessonCards), ok, { activity: 'exercise', sessionId: tracker.session.id, mode: 'log' });
+        await recordAnswer(ctx.repo, relatedCardIds(ex, lessonCards), ok, { activity: 'exercise', sessionId: tracker.session.id, mode: 'log', ex });
       },
       onDone: async (r) => {
         clearResume(RESUME_ID);

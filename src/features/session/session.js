@@ -183,7 +183,7 @@ export async function render(root, ctx, { query }) {
         onAnswer: async (ex, ok) => {
           results.push(ok);
           if (!ok) relatedCardIds(ex, lessonCards).forEach((id) => wrongCards.add(id));
-          await recordAnswer(ctx.repo, relatedCardIds(ex, lessonCards), ok, { activity: 'exercise', sessionId: tracker.session.id, mode: 'log' });
+          await recordAnswer(ctx.repo, relatedCardIds(ex, lessonCards), ok, { activity: 'exercise', sessionId: tracker.session.id, mode: 'log', ex });
         },
         onDone: async (r) => {
           stats.exercise = r;

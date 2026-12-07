@@ -58,3 +58,23 @@ describe('nhật ký: bản tự ghi cũ', () => {
     expect(a.grammar).toEqual([]);
   });
 });
+
+import { exItem } from '../src/features/exercises/record.js';
+describe('nhật ký: luyện câu', () => {
+  it('lấy nội dung câu từ câu hỏi', () => {
+    expect(exItem({ type: 'boxes', prompt: 'Tôi họ Trương.', answer: '我姓张。' })).toEqual({ zh: '我姓张。', vi: 'Tôi họ Trương.' });
+    expect(exItem({ type: 'pysent', prompt: 'Bạn khỏe không?', zh: '你好吗？' })).toEqual({ zh: '你好吗？', vi: 'Bạn khỏe không?' });
+    expect(exItem({ type: 'reorder', prompt: 'Sắp xếp', answer: ['我', '是', '学生'] })).toEqual({ zh: '我是学生', vi: 'Sắp xếp' });
+    expect(exItem({ type: 'choose', prompt: 'x', answer: 'abc' })).toBeNull();
+  });
+  it('câu đã dịch hiện trong kỹ năng, câu sai đánh dấu', () => {
+    const ev = [
+      { card_id: null, activity: 'practice-translate', quality: 4, created_at: at(9), item: { zh: '我姓张。', vi: 'Tôi họ Trương.' } },
+      { card_id: null, activity: 'practice-translate', quality: 2, created_at: at(9.1), item: { zh: '你好吗？', vi: 'Bạn khỏe không?' } },
+    ];
+    const s = daySummary({ dayStart: day, events: ev });
+    expect(s.skills).toHaveLength(1);
+    expect(s.skills[0]).toMatchObject({ label: 'Luyện dịch', total: 2, correct: 1 });
+    expect(s.skills[0].sentences.map((x) => [x.zh, x.ok])).toEqual([['我姓张。', true], ['你好吗？', false]]);
+  });
+});

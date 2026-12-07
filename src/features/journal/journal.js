@@ -82,7 +82,10 @@ export async function render(root, ctx, { params = {} } = {}) {
     a.skills.length ? sec('Đã luyện', ...a.skills.map((sk) => h('div', { class: 'jr-skill' },
       h('div', { class: 'jr-skill-h' }, h('strong', {}, sk.label),
         h('span', { class: ['jr-score', sk.correct / sk.total >= 0.8 ? 'good' : sk.correct / sk.total < 0.5 ? 'bad' : ''] }, `đúng ${sk.correct}/${sk.total}`)),
-      sk.words.length ? h('div', { class: 'jr-words' }, sk.words.map((w) => wordCard(w))) : null))) : null,
+      sk.words.length ? h('div', { class: 'jr-words' }, sk.words.map((w) => wordCard(w))) : null,
+      sk.sentences.length ? h('ul', { class: 'jr-sents' }, sk.sentences.map((x) => h('li', { class: x.ok ? '' : 'no' },
+        h('span', { class: 'han', lang: 'zh-CN' }, x.zh), x.vi ? h('small', {}, x.vi) : null,
+        x.wrong > 1 ? h('i', { class: 'jr-x' }, `sai ${x.wrong}`) : null))) : null))) : null,
     a.weak.length ? sec('Từ cần nhớ lại', h('div', { class: 'jr-words' }, a.weak.map((w) => wordCard({ ...w, ok: false })))) : null,
   ] : [h('p', { class: 'jr-empty' }, day === today ? 'Hôm nay chưa học.' : 'Ngày này không có buổi học.')];
 
