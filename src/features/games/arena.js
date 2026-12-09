@@ -15,7 +15,7 @@ export const ARENA_MODES = [
   { id: 'treasure', title: 'Săn kho báu', sub: 'Ai tìm được trước?', icon: 'chest', tone: 'gold' },
 ];
 
-const RACE_GOAL = 12;
+const RACE_GOAL = 10;
 const FISH_SECONDS = 90;
 const FISH_TURNS = 8;
 const GRID = 3;
@@ -23,8 +23,8 @@ const LINES = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8],
 const near8 = (c) => [...Array(GRID * GRID).keys()].filter((x) => x !== c && Math.abs((x % GRID) - (c % GRID)) <= 1 && Math.abs(Math.floor(x / GRID) - Math.floor(c / GRID)) <= 1);
 
 const RULES = {
-  race: ['Trả lời đúng: chạy lên 1 bước, đúng liền 3 câu thì tăng tốc 2 bước.', 'Trả lời sai: lùi 1 bước.', `Ai về đích (${RACE_GOAL} bước) trước là thắng.`],
-  battle: ['Mỗi người có 100 máu.', 'Trả lời đúng: đánh đối thủ 10 máu, đúng liền nhiều câu đánh mạnh hơn (tối đa 20).', 'Trả lời sai: tự mất 5 máu. Hết máu là thua.'],
+  race: ['Trả lời đúng: chạy lên 1 bước, đúng liền 3 câu thì tăng tốc 2 bước.', 'Trả lời sai: vấp một cái, không mất bước nào.', `Ai về đích (${RACE_GOAL} bước) trước là thắng.`],
+  battle: ['Mỗi người có 100 máu.', 'Trả lời đúng: đánh đối thủ 10 máu, đúng liền nhiều câu đánh mạnh hơn (tối đa 20).', 'Trả lời sai: không mất máu, chỉ mất lượt đánh. Hết máu là thua.'],
   fish: ['Mỗi con cá trong hồ mang một đáp án. Bấm đúng con mang đáp án đúng để câu nó lên, bấm sai thì cá chạy mất.', 'Từ càng khó cá càng to: 1, 2 hoặc 3 kg. Đúng liền 3 câu được thêm 0,5 kg.', `Chơi cùng lúc: ${FISH_SECONDS} giây. Chơi lần lượt: mỗi người ${FISH_TURNS} lượt. Ai câu được nhiều kg hơn là thắng.`],
   treasure: ['Mỗi người có một bãi 9 ô, giấu 2 quả bom, các ô còn lại là vàng.', 'Trả lời đúng được chọn 1 ô để đào, đúng liền 3 câu được đào 2 ô. Số trên ô vàng là số bom ở các ô sát bên.', 'Ai có 3 ô vàng thẳng hàng (ngang, dọc hoặc chéo) trước là thắng. Đào trúng bom thì ô đó hỏng và phải đứng yên 2 giây.'],
 };
@@ -304,7 +304,7 @@ export function arenaGame({ mode, cards, pool, onDone, onProgress, solo = false,
   function hit(s, ok, dt, btn) {
     const p = s.p, o = other(s);
     if (mode === 'race') {
-      const step = ok ? (p.combo >= 3 ? 2 : 1) : -1;
+      const step = ok ? (p.combo >= 3 ? 2 : 1) : 0;
       p.pos = Math.max(0, Math.min(RACE_GOAL, p.pos + step));
       for (const x of sides) anim(x === s ? x.parts.mine.car : x.parts.theirs.car, ok ? (step > 1 ? 'turbo' : 'boost') : 'trip', 700);
       setTimeout(() => sfx(ok ? (step > 1 ? 'turbo' : 'step') : 'trip'), 90);
@@ -323,11 +323,9 @@ export function arenaGame({ mode, cards, pool, onDone, onProgress, solo = false,
         setTimeout(() => sfx('hit'), 120);
         if (o.p.hp <= 0) end(s.k);
       } else {
-        p.hp = Math.max(0, p.hp - 5);
         setTimeout(() => sfx('hurt'), 120);
         anim(s.parts.mine.body, 'ouch'); anim(o.parts.theirs.body, 'ouch');
-        float(s, '−5', false, s.parts.mine.el);
-        if (p.hp <= 0) end(1 - s.k);
+        float(s, 'Trượt!', false, s.parts.mine.el);
       }
     } else if (mode === 'fish') {
       const sky = s.parts.sky;

@@ -259,7 +259,7 @@ Chọn **kiểu học** và **thời lượng** (10, 20, 30, 45 phút):
 
 - **Trò nối cặp cuối buổi học**: ưu tiên đúng các từ vừa gặp trong buổi (từ trả lời sai trước, rồi từ mới, rồi từ ôn). Không đủ 6 từ mới lấy thêm từ khác.
 - **Đấu nối từ (词语接龙)**: 2 người cùng máy theo lượt, hoặc đấu với máy. Màn bắt đầu chọn đối thủ, thời gian mỗi lượt (10/15/20 giây, mặc định 15) và số ván thắng (3/5). Mỗi lượt **tự gõ từ**: gõ chữ Hán (gõ pinyin ra chữ ngay trong ô) hoặc gõ thẳng pinyin không dấu của từ. Bấm **Gợi ý** mới hiện 6 ô chọn (1–2 từ đúng + từ "bẫy" chứa chữ đó nhưng không đứng đầu); dùng gợi ý thì từ đó tính là chưa nhớ. Từ hợp lệ: bắt đầu bằng chữ cuối của từ trước, hoặc **cùng âm** với chữ đó (vd 公斤 → 今年). Từ chưa có trong vốn từ hoặc đã dùng thì báo và cho gõ lại (vẫn tính giờ). Nối sai hoặc hết giờ thì đối thủ thắng ván, rồi hiện vài từ nối được để học. Bỏ từ kết thúc bằng 儿 cuốn lưỡi (这儿, 点儿) vì không nối tiếp được. Vốn từ không còn từ nối được thì đổi từ mới, không ai mất điểm. Máy càng nối dài càng dễ "bí từ".
-- **Truy tìm từ bí mật (猜词挑战)**: chia đôi màn hình như Đấu trường. Mỗi 5 giây lộ thêm một gợi ý, từ khó đến dễ: số chữ + bộ thủ / thành phần chữ đầu → nghĩa → pinyin → âm thanh. Đoán đúng được điểm bằng 4 − số gợi ý đã lộ + 1 (4, 3, 2, 1). Đoán sai bị −1 và mất quyền đoán từ đó. Phương án nhiễu ưu tiên cùng bộ và cùng số chữ. 8 từ một trận.
+- **Truy tìm từ bí mật (猜词挑战)**: chia đôi màn hình như Đấu trường. Mỗi 5 giây lộ thêm một gợi ý, từ khó đến dễ: số chữ + bộ thủ / thành phần chữ đầu → nghĩa → pinyin → âm thanh. Đoán đúng được điểm bằng 4 − số gợi ý đã lộ + 1 (4, 3, 2, 1). Đoán sai không bị trừ điểm, chỉ mất quyền đoán từ đó. Phương án nhiễu ưu tiên cùng bộ và cùng số chữ. 8 từ một trận.
 - **Tạm dừng / chơi tiếp** (2 trò trên): bấm X khi đang chơi thì đồng hồ dừng, hiện *Tạm dừng* (Chơi tiếp / Thoát). Thoát, hoặc rời trang giữa ván, thì lưu ván trên máy (localStorage, giữ 3 ngày); vào lại hỏi *Chơi tiếp* hay *Chơi mới*. Chơi xong ván thì xóa bản lưu.
 
 → `src/features/games/games3.js`, `src/features/games/games-page.js`, `src/features/session/session.js`
@@ -275,8 +275,8 @@ Vào từ thẻ "Đấu trường 2 người" ở mục Trò chơi (`#/arena`). 
 
 | Chế độ | Luật |
 |---|---|
-| Đua tốc độ | Trả lời đúng tiến 1 bước, đúng liền 3 câu tiến 2 bước, sai lùi 1 bước. Ai về đích 12 bước trước thì thắng. |
-| Đại chiến | Mỗi bên có 100 máu. Trả lời đúng đánh đối thủ 10, 15 hoặc 20 máu tuỳ chuỗi đúng. Sai tự mất 5 máu. |
+| Đua tốc độ | Trả lời đúng tiến 1 bước, đúng liền 3 câu tiến 2 bước, sai chỉ vấp, không mất bước. Ai về đích 10 bước trước thì thắng. |
+| Đại chiến | Mỗi bên có 100 máu. Trả lời đúng đánh đối thủ 10, 15 hoặc 20 máu tuỳ chuỗi đúng. Sai không mất máu. |
 | Câu cá | 4 con cá bơi trong hồ, mỗi con mang một đáp án. Bấm đúng con thì dây câu kéo cá lên bỏ vào xô, bấm sai thì cá bỏ chạy. Cỡ cá theo độ khó của từ: HSK 1–2 là 1 kg, HSK 3–4 là 2 kg, HSK 5–6 là 3 kg (không có cấp HSK thì tính theo số chữ). Đúng liền 3 câu được thêm 0,5 kg. Chơi cùng lúc thì trong 90 giây, chơi lần lượt thì mỗi người 8 lượt. |
 | Săn kho báu | Mỗi người có bãi 3×3, giấu 2 bom, các ô còn lại là vàng. Trả lời đúng được tự chọn 1 ô để đào (đúng liền 3 câu được 2 ô), bằng chạm, chuột hoặc phím 3×3: Đỏ Q W E / A S D / Z X C, Xanh U I O / J K L / M , . Số trên ô vàng là số bom ở các ô sát bên. Có 3 ô vàng thẳng hàng (ngang, dọc, chéo) thì thắng. Trúng bom thì ô đó hỏng; khi chơi cùng lúc còn phải đứng yên 2 giây. |
 

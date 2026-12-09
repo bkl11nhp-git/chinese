@@ -291,7 +291,7 @@ export function secretHints(card, decomp) {
   ];
 }
 
-/** Chia đôi màn hình như Đấu trường; gợi ý lộ dần mỗi `step` giây. Đúng: điểm = 4 − số gợi ý đã lộ + 1; sai: −1 và khóa lượt từ đó. */
+/** Chia đôi màn hình như Đấu trường; gợi ý lộ dần mỗi `step` giây. Đúng: điểm = 4 − số gợi ý đã lộ + 1; sai: không trừ điểm, chỉ khóa lượt từ đó. */
 export function secretGame({ cards, pool, decomp, onResult, onDone, onProgress, rounds = 8, step = 5, saved = null }) {
   const root = h('div', { class: 'duel secret' });
   const byId = new Map(pool.map((c) => [c.id, c]));
@@ -368,9 +368,8 @@ export function secretGame({ cards, pool, decomp, onResult, onDone, onProgress, 
       speak(clean(c.hanzi));
       setTimeout(() => { if (playing) { i++; next(); } }, 1300);
     } else {
-      // Sai: trừ 1 điểm và mất quyền đoán từ này; đối thủ tiếp tục.
+      // Sai: không trừ điểm, chỉ mất quyền đoán từ này; đối thủ tiếp tục.
       btn.classList.add('wrong'); cue('bad');
-      s.p.score = Math.max(0, s.p.score - 1);
       s.out = true; s.el.classList.add('out');
       s.opts.querySelectorAll('button').forEach((b) => { b.disabled = true; });
       sides.forEach((x) => { x.scoreEl.textContent = String(x.p.score); });
