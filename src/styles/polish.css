@@ -409,6 +409,8 @@ input[type="search"], input[type="text"], input[type="url"], input[type="passwor
 .ap-rate { flex: none; height: 34px; min-width: 46px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink); font: 800 13px var(--font); cursor: pointer; }
 .wb-tag { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; padding: 2px 8px; border-radius: 999px; background: var(--hl); color: #6b5200; font-size: 11px; font-weight: 800; text-transform: none; letter-spacing: 0; vertical-align: middle; }
 .wb-tag svg { width: 12px; height: 12px; }
+.retry-tag { display: inline-flex; align-items: center; gap: 4px; margin-right: 8px; padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 12%, var(--surface)); color: var(--accent); font-size: 11px; font-weight: 800; text-transform: none; letter-spacing: 0; vertical-align: middle; }
+.retry-tag svg { width: 12px; height: 12px; flex: none; }
 
 /* ---------- Trang giới thiệu + đăng nhập ---------- */
 .ld-petal { width: 54px !important; }
@@ -773,3 +775,4 @@ body.focus-mode .lk-fab { bottom: calc(96px + env(safe-area-inset-bottom)); }
 .as-vi { font-weight: 800; font-size: 17px; color: var(--ink); }
 .as-eq { font-weight: 800; color: var(--muted); }
 .char-row .cr-hv { color: var(--accent-ink); margin-right: 6px; } .char-row .cr-hv:empty { display: none; }
+.q-type svg { width: 12px; height: 12px; flex: none; }
