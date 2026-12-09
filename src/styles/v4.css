@@ -61,6 +61,8 @@ body.focus-mode .topbar { display: none; }
 .tone-purple { --t: #8b55c9; --tb: #ece2f8; }
 .tone-navy { --t: #2c3e6b; --tb: #dfe4ef; }
 .tone-teal { --t: #1f9a95; --tb: #d6f1ef; }
+.tone-gold { --t: #c27c12; --tb: #f8ead0; }
+.tone-rose { --t: #c2477a; --tb: #f8dde9; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) [class*="tone-"] { --tb: color-mix(in srgb, var(--t) 22%, var(--surface)); } :root:not([data-theme="light"]) .tone-navy { --t: #8fa6dc; } }
 :root[data-theme="dark"] [class*="tone-"] { --tb: color-mix(in srgb, var(--t) 22%, var(--surface)); }
 :root[data-theme="dark"] .tone-navy { --t: #8fa6dc; }

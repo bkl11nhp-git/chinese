@@ -72,3 +72,43 @@ body.duel-mode .focus-footer { display: none; }
   .du-side.p1 { transform: none; }
   .du-mid { writing-mode: vertical-rl; align-self: center; }
 }
+
+/* Đấu nối từ */
+.ch-start { display: grid; gap: 22px; justify-items: center; padding: 28px 18px; border-radius: 24px; text-align: center; }
+.ch-demo { display: flex; align-items: center; gap: 10px; font-size: clamp(24px, 7vw, 34px); flex-wrap: wrap; justify-content: center; }
+.ch-demo span { font-size: 18px; color: var(--muted); }
+.ch-modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; width: 100%; max-width: 420px; }
+.ch-hud { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.ch-player { display: inline-flex; align-items: center; gap: 8px; }
+.ch-score { font-size: 24px; font-variant-numeric: tabular-nums; }
+.ch-player .du-name { padding: 3px 12px; }
+.ch-turn { text-align: center; font-weight: 800; font-size: 18px; padding: 8px 12px; border-radius: 999px; margin: 14px auto 0; width: fit-content; color: #fff; }
+.ch-turn.p1 { background: #e8344f; } .ch-turn.p2 { background: #3a7bd5; }
+.ch-game.t1 .ch-word { border-color: #e8344f; } .ch-game.t2 .ch-word { border-color: #3a7bd5; }
+.ch-word { text-align: center; padding: 18px 14px; border-radius: 22px; background: var(--surface); border: 2px solid var(--line-strong); transition: border-color .2s; }
+.ch-big { font-size: clamp(44px, 13vw, 64px); line-height: 1.15; }
+.ch-big mark { background: none; color: var(--accent); text-decoration: underline 4px color-mix(in srgb, var(--accent) 40%, transparent); text-underline-offset: 8px; }
+.ch-py { color: var(--accent-ink); font-weight: 800; font-size: 20px; margin-top: 6px; }
+.ch-mean { margin-top: 2px; overflow-wrap: anywhere; }
+.ch-opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; margin-top: 16px; }
+.ch-opt { display: grid; gap: 2px; justify-items: center; padding: 12px 8px; min-height: 76px; border-radius: 16px; border: 1.5px solid var(--line-strong); background: var(--surface); color: var(--ink); cursor: pointer; transition: transform .12s, background .15s, border-color .15s; }
+.ch-opt .han { font-size: 28px; line-height: 1.2; }
+.ch-opt small { color: var(--muted); font-weight: 700; }
+.ch-opt:active { transform: scale(.97); }
+.ch-opt.correct { background: var(--good-bg); border-color: var(--good); } .ch-opt.wrong { background: var(--bad-bg); border-color: var(--bad); }
+.ch-opt:disabled { cursor: default; }
+.ch-hist { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 16px; min-height: 32px; }
+.ch-chip { padding: 4px 12px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-ink); font-size: 18px; }
+.ch-chip + .ch-chip::before { content: '→ '; color: var(--muted); font-size: 14px; }
+@media (max-width: 380px) { .ch-opts { grid-template-columns: 1fr 1fr; } }
+
+/* Truy tìm từ bí mật */
+.secret .du-side { grid-template-rows: auto auto 1fr; }
+.sc-hints { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; font-size: clamp(14px, 3.8vw, 17px); min-height: 34px; }
+.sc-hint { padding: 4px 10px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); font-weight: 700; overflow-wrap: anywhere; }
+.sc-hint.py { color: var(--accent-ink); }
+.sc-hint.new { animation: fab-in .25s var(--ease-spring) both; border-color: var(--accent); }
+.sc-worth { font-weight: 800; color: var(--good); }
+.sc-opts { grid-template-columns: repeat(3, 1fr); }
+.sc-opts .du-opt { font-size: clamp(20px, 6vw, 28px); }
+.du-side.out { opacity: .6; }

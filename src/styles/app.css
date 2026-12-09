@@ -184,7 +184,7 @@ body.focus-mode .main { padding: 0; max-width: none; }
 .options { display: grid; gap: var(--s3); grid-template-columns: 1fr; }
 .options.han-grid { grid-template-columns: 1fr 1fr; }
 @media (min-width: 560px) { .options { grid-template-columns: 1fr 1fr; } }
-.listen-btn { width: 96px; height: 96px; border-radius: 24px; margin: 0 auto var(--s5); display: grid; place-items: center; }
+.listen-btn { padding: 0; flex: none; width: 96px; height: 96px; border-radius: 24px; margin: 0 auto var(--s5); display: grid; place-items: center; }
 .listen-btn svg { width: 44px; height: 44px; }
 .build-area { min-height: 72px; padding: var(--s2) 0; border-bottom: 2px solid var(--line); display: flex; flex-wrap: wrap; gap: var(--s2); margin-bottom: var(--s5); align-content: flex-start; }
 .bank { display: flex; flex-wrap: wrap; gap: var(--s2); justify-content: center; }

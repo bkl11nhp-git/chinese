@@ -30,6 +30,7 @@ import * as landing from './features/landing/landing.js';
 import { initInstall, canInstall, promptInstall } from './install.js';
 import { rememberPage } from './ui/focus.js';
 import { initZhKeyboard } from './ui/zh-keyboard.js';
+import { initLookup } from './ui/lookup.js';
 import { startReminder, syncPushSubscription } from './reminder.js';
 import { startOfDay } from './core/stats.js';
 import { setFeedbackEnabled } from './ui/feedback.js';
@@ -202,6 +203,7 @@ async function boot() {
 
   if (!ctx.settings.onboarded && !location.hash) location.replace('#/welcome');
   initZhKeyboard(ctx);
+  initLookup(ctx);
   // Nhắc học: hôm nay đã có buổi học có thời gian thì không nhắc.
   // Đã bật nhắc + đã đăng nhập: làm mới đăng ký đẩy (đổi máy, đổi múi giờ…).
   if (ctx.settings.reminder_enabled && loadAccount()) syncPushSubscription({ enabled: true, time: ctx.settings.reminder_time });

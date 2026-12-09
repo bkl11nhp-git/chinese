@@ -1,10 +1,12 @@
-// Ô viết chữ Hán bằng tay (canvas + 田字格) và chấm điểm so với chữ mẫu vẽ bằng font.
+// Ô viết chữ Hán bằng tay (canvas + 田字格) và chấm điểm so với chữ mẫu.
+// Chữ mẫu dùng cùng dữ liệu nét với phần xem thứ tự nét (hanzi-writer-data) để mẫu tô và mẫu xem cùng một kiểu chữ;
+// chưa tải được dữ liệu nét (offline) thì tạm dùng font máy.
 // Chấm: chuẩn hóa nét vẽ và chữ mẫu theo khung bao về lưới 48×48, so độ phủ có dung sai (core/practice inkScore).
 
 import { h } from '../../ui/dom.js';
 import { icon } from '../../ui/icons.js';
 import { inkScore } from '../../core/practice.js';
-import { strokeViewer } from '../../ui/strokes.js';
+import { strokeViewer, loadStrokes } from '../../ui/strokes.js';
 import { loadRecognizer, checkInk } from '../ink/recognizer.js';
 
 const GRID = 48;
@@ -19,6 +21,22 @@ export function charPad(ch, { size = 260, onInk, onStroke } = {}) {
   const canvas = h('canvas', { class: 'hw-canvas', width: size * dpr, height: size * dpr, style: { width: `${size}px`, height: `${size}px` }, 'aria-label': `Ô viết chữ ${ch}` });
   const guide = h('span', { class: 'hw-guide han', lang: 'zh-CN', 'aria-hidden': 'true', style: { fontSize: `${size * 0.82}px` } }, ch);
   const wrap = h('div', { class: 'hw-pad', style: { width: `${size}px`, height: `${size}px` } }, guide, canvas);
+  // Đổi chữ mẫu sang hình nét (cùng kiểu với phần xem thứ tự nét) khi có dữ liệu.
+  let shape = null; // [Path2D] theo hệ tọa độ 1024 của hanzi-writer
+  loadStrokes(ch).then((data) => {
+    if (!data?.strokes?.length) return;
+    try { shape = data.strokes.map((d) => new Path2D(d)); } catch { shape = null; }
+    const NS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 1024 1024');
+    svg.setAttribute('class', 'hw-guide-svg');
+    const g = document.createElementNS(NS, 'g');
+    g.setAttribute('transform', 'matrix(1 0 0 -1 0 900)');
+    for (const d of data.strokes) { const path = document.createElementNS(NS, 'path'); path.setAttribute('d', d); g.append(path); }
+    svg.append(g);
+    guide.replaceChildren(svg);
+    guide.classList.add('strokes');
+  });
   const g = canvas.getContext('2d');
   g.scale(dpr, dpr);
   g.lineCap = 'round'; g.lineJoin = 'round';
@@ -80,7 +98,11 @@ export function charPad(ch, { size = 260, onInk, onStroke } = {}) {
     score() {
       const f = 256 / size;
       const user = mask((x) => { x.lineCap = 'round'; x.lineJoin = 'round'; x.lineWidth = lw * f; x.strokeStyle = '#000'; for (const s of strokes) { x.beginPath(); s.forEach(([px, py], k) => (k ? x.lineTo(px * f, py * f) : x.moveTo(px * f, py * f))); if (s.length === 1) x.lineTo(s[0][0] * f + 0.1, s[0][1] * f); x.stroke(); } });
-      const ref = mask((x, S) => { x.fillStyle = '#000'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `${S * 0.8}px ${FONT}`; x.fillText(ch, S / 2, S / 2); });
+      const ref = mask((x, S) => {
+        x.fillStyle = '#000';
+        if (shape) { const k = S / 1024; x.setTransform(k, 0, 0, -k, 0, 900 * k); shape.forEach((p) => x.fill(p)); return; }
+        x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `${S * 0.8}px ${FONT}`; x.fillText(ch, S / 2, S / 2);
+      });
       return inkScore(user, ref, GRID, 4);
     },
   };

@@ -77,7 +77,7 @@ export async function render(root, ctx) {
   async function wipe() {
     const first = await confirmDialog({ title: 'Xóa toàn bộ dữ liệu?', body: loadAccount() ? 'Xóa dữ liệu học trong trình duyệt này. Vì đang đăng nhập, lần đồng bộ sau sẽ tải lại tiến độ từ máy chủ (muốn xóa cả trên máy chủ: Tài khoản → Xóa tài khoản).' : 'Xóa mọi tiến độ, lịch ôn, thời gian học, từ tự lưu trong trình duyệt này (nội dung bài học sẽ được nạp lại). Không thể hoàn tác. Nên xuất bản sao lưu trước.', ok: 'Tiếp tục', danger: true });
     if (!first) return;
-    const input = h('input', { type: 'text', 'aria-label': 'Gõ XÓA để xác nhận', placeholder: 'XÓA', autocomplete: 'off' });
+    const input = h('input', { type: 'text', 'aria-label': 'Gõ XÓA để xác nhận', placeholder: 'XÓA', autocomplete: 'off', dataset: { ime: 'off' } });
     const second = await confirmDialog({ title: 'Xác nhận lần hai', body: h('div', {}, h('p', {}, 'Gõ chữ XÓA để xác nhận.'), input), ok: 'Xóa vĩnh viễn', danger: true });
     if (!second) return;
     if (input.value.trim().toUpperCase() !== 'XÓA' && input.value.trim().toUpperCase() !== 'XOA') { toast('Chưa gõ đúng chữ XÓA, đã hủy.'); return; }
@@ -106,6 +106,8 @@ export async function render(root, ctx) {
       switchRow('show_pinyin_front', 'Hiện pinyin ở mặt trước thẻ', 'Tắt để tự nhớ cách đọc'),
       switchRow('sound_enabled', 'Âm báo & rung', 'Khi trả lời đúng/sai'),
       switchRow('games_enabled', 'Trò chơi cuối buổi học', 'Một trò nối cặp ngắn'),
+      switchRow('ime_inline', 'Gõ pinyin ra chữ Hán', 'Gõ pinyin trong ô chữ, chạm chữ gợi ý để chèn'),
+      switchRow('lookup_fab', 'Nút tra cứu nổi', 'Tra nhanh một từ ở mọi trang'),
       (() => {
         const out = h('span', { class: 'hint', 'aria-live': 'polite' });
         const test = () => {

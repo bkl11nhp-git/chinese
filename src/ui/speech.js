@@ -105,6 +105,12 @@ function playUrls(urls, rate, my, onEnd, fallback = null, k = 0) {
     next();
   });
 }
+/** Phát nối tiếp từng file (ghép từ theo từng chữ). Lỗi ở bất kỳ file nào thì gọi fallback. */
+function playSeq(urls, rate, my, onEnd, fallback, k = 0) {
+  if (my !== token) return;
+  if (k >= urls.length) { onEnd?.(); return; }
+  playUrls([urls[k]], rate * 1.15, my, () => playSeq(urls, rate, my, onEnd, fallback, k + 1), k === 0 ? fallback : () => onEnd?.());
+}
 function playOnline(text, rate, my, onEnd) {
   const file = voiceUrl(text);
   playUrls([...(file ? [file] : []), ...(navigator.onLine === false ? [] : ONLINE.map((f) => f(text)))], rate, my, onEnd);
@@ -140,6 +146,16 @@ export function speak(text, rate = 1, { gender = null, onEnd = null, isCancelled
   const file = voiceUrl(text, gender);
   if (file && (IOS || !ttsSupported() || (voices.length && !pickVoice()))) {
     playUrls([file], rate, my, end, () => synth());
+    return Promise.resolve(true);
+  }
+  // iPhone chưa nạp được giọng tiếng Trung: Safari sẽ đọc bằng giọng mặc định của máy (nghe như tiếng Pháp/Anh).
+  // Không có file sẵn thì ưu tiên giọng trực tuyến, rồi ghép file từng chữ, cuối cùng mới tới giọng máy.
+  if (IOS && !file && !(refreshVoices().length && pickVoice())) {
+    const chars = [...voiceText(text)].map((ch) => voiceUrl(ch));
+    const online = navigator.onLine === false ? [] : ONLINE.map((f) => f(text));
+    const byChar = chars.length > 1 && chars.length <= 6 && chars.every(Boolean) ? () => playSeq(chars, rate, my, end, () => synth()) : () => synth();
+    if (online.length) { playUrls(online, rate, my, end, byChar); return Promise.resolve(true); }
+    byChar();
     return Promise.resolve(true);
   }
   return synth();

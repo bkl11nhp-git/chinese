@@ -195,8 +195,14 @@ export async function render(root, ctx, { query }) {
       });
     } else if (step.type === 'game') {
       shell.setFooter();
+      // Ưu tiên từ vừa gặp trong buổi này (từ sai trước, rồi từ mới, rồi từ ôn), thiếu mới bù bằng từ khác.
+      const seen = [];
+      const rank = (e) => (!e.ok ? 0 : e.stepType === 'new' ? 1 : 2);
+      for (const e of [...history].filter((x) => x.cardId).sort((a, b) => rank(a) - rank(b))) if (!seen.includes(e.cardId) && data.cardsById.get(e.cardId)) seen.push(e.cardId);
+      let picked = seen.slice(0, 6).map((id) => data.cardsById.get(id));
+      if (picked.length < 6) picked = [...picked, ...gameCards(data, 12).filter((c) => !seen.includes(c.id))].slice(0, 6);
       current = matchGame({
-        cards: gameCards(data, 6),
+        cards: picked,
         onResult: (id, ok) => { cue(ok ? 'tap' : 'bad'); return ctx.repo.recordReview({ cardId: id, quality: ok ? 4 : 2, activity: 'game', sessionId: tracker.session.id, mode: 'light' }); },
         onDone: (r) => { stats.game = r; idx++; setTimeout(showStep, r.skipped ? 0 : 700); },
       });

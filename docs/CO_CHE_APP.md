@@ -1,6 +1,6 @@
 # Cơ chế hoạt động của app
 
-Tài liệu này giải thích app tính toán như thế nào: thời gian học, chuỗi ngày, lịch ôn, điểm, lộ trình, thống kê, đồng bộ. Tên file ở cuối mỗi mục là chỗ để sửa.
+Tài liệu này giải thích app tính toán như thế nào: thời gian học, chuỗi ngày, lịch ôn, điểm, lộ trình, thống kê, nhật ký, đồng bộ. Tên file ở cuối mỗi mục là chỗ để sửa.
 
 ## 1. Thời gian học
 
@@ -53,7 +53,7 @@ Hoạt động khác ảnh hưởng đến lịch ôn:
 - **Luyện kỹ năng, trò chơi, luyện nhớ & viết**: tác động bằng một nửa, và chỉ với từ đã học qua thẻ.
 - **Luyện tập và kiểm tra của bài**: không đổi khoảng ôn.
 - Từ làm sai trong luyện kỹ năng, luyện nhớ & viết, luyện tập, kiểm tra được đưa vào hàng **đến hạn ngay**.
-- **Tập viết theo mẫu**: chỉ ghi lượt.
+- **Tập viết theo mẫu** và **luyện từng nét**: chỉ ghi lượt.
 
 → `src/core/srs.js`, `recordReview` trong `src/db/repo.js`
 
@@ -84,27 +84,45 @@ Hoạt động khác ảnh hưởng đến lịch ôn:
 - Điểm luôn giữ **lần cao nhất**.
 - Trong lúc luyện, câu làm lại không đổi điểm: chỉ lần đầu được tính.
 - Thoát giữa chừng thì làm tiếp được trong 14 ngày (lưu trên máy đó).
+- Bấm "Đã hiểu" ở một điểm ngữ pháp thì dòng Ngữ pháp cập nhật ngay, không cần tải lại trang. App lưu thêm **lúc bấm** (`grammar_at`) để nhật ký biết hôm nào hiểu điểm nào.
+- **Luyện tập của bài**: câu chữ → nghĩa tự sinh, ghép cặp, câu sách bài tập, và 3–4 câu hình (xem mục 6). Tối đa 12 câu.
+- **Luyện nhớ & viết** có 3 chế độ:
 
-→ `src/core/lessons.js`, `src/core/lessontest.js`, `src/features/lessons/lessons.js`
+  | Chế độ | Trình tự cho mỗi từ |
+  |---|---|
+  | **Từng nét** (mặc định) | Xem từ → luyện từng nét rồi ghép chữ (mục 11) → viết theo mẫu → ẩn mẫu tự viết → nghe viết → kiểm tra |
+  | Tập viết | Như trên nhưng bỏ bước luyện từng nét |
+  | Luyện tập | Mỗi từ một trang viết 6 lần (các ô đầu có mẫu mờ) |
+
+→ `src/core/lessons.js`, `src/core/lessontest.js`, `src/core/recall.js`, `src/features/lessons/lessons.js`, `lessonExercises` trong `src/features/exercises/runner.js`
 
 ## 6. Học với hình ảnh
 
 - 494 trên 734 từ khác nhau có hình. Từ trừu tượng (trợ từ, phó từ…) không có hình.
 - Dạng câu: nhìn hình chọn chữ, chọn hình đúng, nghe và chọn hình, nhìn hình viết chữ, nhìn hình và nói, nhìn hình đặt câu, nhìn chuỗi hình ghép câu, chọn câu hợp với tranh bài học.
 - Hình còn hiện ở mặt sau thẻ, thẻ xem từ mới và danh sách từ của bài.
+- **Xen vào bài luyện tập của bài** (và phần bài tập trong buổi Học thẻ): lấy tối đa 4 từ của bài có hình (khoảng 1/3 số từ), xen kẽ "nhìn hình chọn chữ" và "nhìn chữ chọn hình". Các câu này thay cho câu chữ → nghĩa của đúng những từ đó, để không hỏi một từ hai lần. Khi rút gọn còn 12 câu vẫn giữ lại tối đa 3 câu hình.
 - Các phương án sai lấy từ trong phạm vi đang luyện trước, và tránh hình giống nhau hoặc từ gần nghĩa.
 - Thêm hoặc đổi hình: sửa `scripts/pictures-map.txt` rồi chạy `node scripts/build-pictures.js <icons.json>` (lấy `icons.json` trong gói npm `@iconify-json/fluent-emoji-flat`).
 
 → `src/core/pictures.js`, `src/features/pictures/`
 
-## 7. Luyện dịch (viết vào ô)
+## 7. Luyện dịch
 
-- Cho câu tiếng Việt, viết tay từng chữ vào ô, hoặc gõ bàn phím.
-- Câu lấy từ ví dụ ngữ pháp, bài khóa và câu sách bài tập, dài 3–14 chữ, mỗi lượt 8 câu. Nếu câu dùng một điểm ngữ pháp của bài thì có ô ngữ pháp mở ra xem.
+- Cho câu tiếng Việt, dịch sang tiếng Trung. Câu lấy từ ví dụ ngữ pháp, bài khóa và câu sách bài tập, dài 3–14 chữ. Nếu câu dùng một điểm ngữ pháp của bài thì có ô ngữ pháp mở ra xem.
+- Vào là chọn chế độ (app nhớ lựa chọn lần trước):
+
+  | Chế độ | Số câu | Cách làm |
+  |---|---|---|
+  | **Gõ pinyin** | 8 | Gõ pinyin cả câu |
+  | **Viết tay** | 8 | Viết từng chữ vào ô |
+  | **Cả hai** | 5 + 5 | 5 câu gõ pinyin trước, rồi viết tay lại **đúng 5 câu đó** (giữ nguyên thứ tự, không xáo) |
+
+- **Chấm pinyin**: không cần dấu thanh, gõ cách hay gõ liền đều được (`wo xing zhang` = `woxingzhang`). Pinyin đúng sinh theo ngữ cảnh cả câu (pinyin-pro), nên 了 đọc *le*, 得 đọc *de*. Gõ đúng số âm tiết thì so từng âm; không thì dò từ trái sang phải, gặp âm sai thì nhảy qua để các âm sau vẫn so được. Câu đạt khi đúng **mọi** âm tiết. Kết quả tô xanh/đỏ từng âm ngay trên chữ Hán.
 - **Viết tay**: một chữ đúng khi máy nhận ra đúng chữ và giống mẫu ≥ 70%; chữ đã xem gợi ý không tính. Câu đạt khi đúng ≥ 80% số chữ.
 - **Gõ**: so từng chữ với đáp án, bỏ qua dấu câu, đạt khi giống ≥ 80%. App chỉ so với một đáp án, nên cách nói khác mà đúng vẫn có thể bị chấm sai.
 
-→ `src/core/translate-set.js`, `src/features/exercises/boxes.js`
+→ `src/core/translate-set.js`, `gradePinyinSentence` và `buildSkillSet` trong `src/core/practice.js`, `src/features/exercises/boxes.js`, `renderSkill` trong `src/features/practice/practice.js`
 
 ## 8. Lộ trình gợi ý
 
@@ -122,6 +140,7 @@ Chọn **kiểu học** và **thời lượng** (10, 20, 30, 45 phút):
 - **Kỹ năng yếu**: tỷ lệ đúng 30 ngày gần nhất, trừ thêm 3 điểm % cho mỗi ngày chưa luyện (tối đa 7 ngày). Kỹ năng chưa luyện tính như 55%. Kỹ năng đã luyện hôm nay xếp sau.
 - Phút ghi ở mỗi bước là **ước tính**, không phải thời gian thật của bạn. Tổng các bước bằng số phút đã chọn; phút lẻ được chia vào các bước. Bài nhiều từ mà chọn thời lượng ngắn thì học trước một phần từ.
 - Lộ trình giữ nguyên trong ngày, sang ngày mới tự lập lại. Đổi kiểu hoặc thời lượng thì các bước **đã xong được giữ** và trừ vào số phút mới, chỉ phần chưa làm được lập lại. “Thêm một lượt” thêm trọn số phút đã chọn. Nút ↻ đổi một kỹ năng.
+- **Học từng phần → ôn → đi tiếp**: bài nhiều từ mà thời lượng ngắn thì chỉ học trước một phần, chừa 3 phút để thêm bước **Ôn phần vừa học** (trắc nghiệm từ vựng phạm vi "vừa học") ngay sau. Khi mới học một phần, lộ trình hôm đó **dừng phần bài ở đây**, không sang bước khác của bài hay bài kế vì các bước đó cần đủ từ. Học hết từ của bài thì vẫn ôn ngay, rồi đi tiếp hình ảnh → luyện viết → bài khóa → … → kiểm tra cuối bài, xong thì sang bài sau.
 - Bước tự đánh dấu xong theo dữ liệu học thật. Riêng bước của bài được tính xong khi **đã làm** (không cần đạt ngưỡng), trừ kiểm tra thì phải đạt.
 
 → `src/core/roadmap.js`, `src/features/today/today.js`
@@ -149,17 +168,23 @@ Chọn **kiểu học** và **thời lượng** (10, 20, 30, 45 phút):
 - **Nói**: giữ nút micro để nói, thả ra là chấm (chạm nhanh thì bật, chạm lần nữa thì dừng). Đúng khi trùng ≥ 70% số chữ theo thứ tự, hoặc trùng ≥ 70% số âm (pinyin có thanh) vì máy hay ghi chữ đồng âm. Máy tự đoán chữ theo ngữ cảnh nên **không đánh giá chính xác từng thanh điệu**. Nhận dạng cần mạng. Máy không hỗ trợ (thường gặp ở app đã cài trên iPhone) thì ghi âm để nghe lại và tự đánh giá.
 - **Viết chữ**, hai bước:
   1. *Nhận dạng*: nét viết được so với 3758 chữ ngay trên máy, không cần mạng. Nhận ra chữ khác, hoặc không rõ chữ gì, thì tính là sai dù % cao.
-  2. *Độ giống*: đúng chữ rồi mới xét hình dáng so với mẫu, đạt từ 70%.
+  2. *Độ giống*: đúng chữ rồi mới xét hình dáng so với mẫu, đạt từ 70%. Mẫu tô và mẫu chấm dùng **cùng hình nét với phần xem thứ tự nét** (hanzi-writer-data), nên nhìn một kiểu, viết một kiểu. Chưa tải được dữ liệu nét (mất mạng lần đầu) thì tạm dùng font máy.
 
   Không bắt buộc đúng thứ tự nét; số nét khác mẫu thì hiện để biết. Xem gợi ý thì tính là chưa nhớ. Luyện dịch và trang tập viết cũng áp dụng bước nhận dạng.
+- **Luyện từng nét**: dùng dữ liệu nét của hanzi-writer-data (đường tâm từng nét), tải khi cần rồi lưu cache.
+  1. *Từng nét*: nét đang học tô hồng và chạy mẫu, kèm tên nét đoán theo hình dạng (Ngang, Sổ, Phẩy, Mác, Hất, Chấm, Nét gập). Mỗi nét viết đúng **2 lần** mới sang nét sau.
+  2. *Ghép chữ*: tự viết cả chữ theo thứ tự, không có mẫu. Sai 2 lần ở một nét thì hiện gợi ý nét đó.
+
+  Chấm một nét: lấy lại 16 điểm cách đều trên nét viết và trên nét mẫu, rồi tính khoảng cách trung bình (khung chữ 1024). Lệch quá 150 (chấm, nét ngắn: 190) là *lệch vị trí*. Viết khớp chiều ngược hơn chiều xuôi là *ngược chiều*. Ngắn hơn 40% nét mẫu là *quá ngắn*, dài hơn 2,4 lần là *quá dài*. Cả từ đạt khi số lần sai ở chặng ghép chữ ≤ 1/4 số nét (ít nhất được sai 1 lần).
 - **Viết câu**: so từng chữ, đạt ≥ 80%.
 - **Đặt câu**: kiểm tra có dùng từ và đủ dài, kèm bản dịch máy để tự đối chiếu. Không chấm ngữ pháp.
 
-→ `src/core/ink.js`, `src/core/practice.js`, `src/ui/mic.js`, `src/features/exercises/handwriting.js`
+→ `src/core/ink.js`, `src/core/strokematch.js`, `src/ui/stroke-drill.js`, `src/core/practice.js`, `src/ui/mic.js`, `src/features/exercises/handwriting.js`
 
 ## 12. Phát tiếng
 
-- **iPhone, iPad và máy không có giọng tiếng Trung**: phát file tiếng đóng sẵn (từ vựng, câu bài khóa, ví dụ, bài đọc; câu hội thoại có thêm giọng nam). Câu không có file thì dùng giọng của máy, rồi đến giọng trực tuyến.
+- **iPhone, iPad và máy không có giọng tiếng Trung**: phát file tiếng đóng sẵn (từ vựng, câu bài khóa, ví dụ, bài đọc; câu hội thoại có thêm giọng nam).
+- **iPhone, từ không có file** (vd từ người dùng tự thêm như 女儿): nếu chưa nạp được giọng tiếng Trung của máy, Safari sẽ đọc bằng giọng mặc định (nghe như tiếng Pháp/Anh). Khi đó dùng giọng trực tuyến trước; mất mạng thì ghép file của từng chữ; cuối cùng mới tới giọng máy.
 - **Máy khác**: dùng giọng của máy; nếu không phát được sau 3 giây thì dùng file có sẵn hoặc giọng trực tuyến.
 - File tải khi nghe lần đầu rồi lưu lại, sau đó nghe được khi mất mạng.
 - **Cài đặt → Thử tiếng** phát 你好 và cho biết đang dùng nguồn nào.
@@ -178,9 +203,58 @@ Chọn **kiểu học** và **thời lượng** (10, 20, 30, 45 phút):
 
 - Dữ liệu nằm **trên máy** (IndexedDB), không đăng nhập vẫn học và học offline được.
 - Đăng nhập (mật khẩu hoặc Google): tự đồng bộ khi mở app, khi ẩn tab và mỗi phút.
-- Học trên hai máy thì gộp: thẻ lấy lần ôn mới hơn; điểm bài lấy điểm cao nhất; buổi học và lượt ôn cộng dồn không trùng; cài đặt lấy bản sửa sau.
+- Học trên hai máy thì gộp: thẻ lấy lần ôn mới hơn; điểm bài lấy điểm cao nhất; buổi học và lượt ôn cộng dồn không trùng; cài đặt lấy bản sửa sau; nhật ký gộp từng ô (mục 16).
+- Cách đồng bộ: mỗi bản ghi lưu trên máy chủ dạng JSON theo (tài khoản, store, khóa), có số thứ tự tăng dần `seq`. Máy **kéo** các bản ghi có `seq` lớn hơn lần trước rồi gộp, sau đó **đẩy** bản ghi nào có mã băm khác lần đồng bộ trước (bảng `sync_meta`), mỗi lần tối đa một gói.
+- Loại dữ liệu mới (bài đọc tự thêm, nhật ký) mà máy chủ cũ chưa nhận thì máy giữ lại gửi lần sau, các dữ liệu khác vẫn đồng bộ bình thường. Muốn nhật ký lên tài khoản thì chạy `npm run worker:deploy` một lần.
 - Không đồng bộ: bài đang làm dở và danh sách đã gặp (mục 9).
 - Mật khẩu chỉ lưu dạng băm. Với Google, máy chủ chỉ lưu mã định danh Google và một tên hiển thị lấy từ phần trước @ của email.
 - Nội dung bài tự cập nhật khi app có bản mới, tiến độ giữ nguyên.
 
 → `src/sync.js`, `src/core/syncmerge.js`, `worker/src/`
+
+## 15. Phương án sai (đáp án nhiễu)
+
+- Lấy theo thứ tự ưu tiên: **cùng loại từ** (danh từ với danh từ…) → cùng nhóm → nếu chưa đủ mới lấy loại khác.
+- **Tên riêng** (Yamamoto, Mary, Bắc Kinh… có nhãn "tên riêng") chỉ làm phương án sai cho câu hỏi về tên riêng. Trước đây câu "美国 nghĩa là gì?" lẫn "Yamamoto" vì lấy ngẫu nhiên cả kho.
+- Không trùng nghĩa/chữ với đáp án. Áp dụng cho luyện tập, kiểm tra, luyện kỹ năng và trò chơi.
+
+→ `distractors` trong `src/core/exercises.js`
+
+## 16. Nhật ký học tập
+
+- Mỗi ngày một trang (khóa `YYYY-MM-DD`). Vào từ thẻ "Nhật ký hôm nay" ở trang Hôm nay, nút Nhật ký ở Thống kê, hoặc trang Tài khoản.
+- **Phần máy tự ghi** tổng hợp từ lượt trả lời, buổi học và tiến độ bài của ngày đó:
+
+  | Mục | Lấy từ đâu |
+  |---|---|
+  | Bài đã học | Tiến độ bài có cập nhật trong ngày |
+  | Từ mới | Lượt "học từ mới" (chữ, pinyin, nghĩa) |
+  | Ngữ pháp đã hiểu | Điểm ngữ pháp có `grammar_at` trong ngày |
+  | Đã luyện | Gom theo kỹ năng. Mỗi kỹ năng có các **từ** đã luyện (kết quả lần cuối, số lần sai) và các **câu** đã luyện (câu tiếng Trung + nghĩa) |
+  | Từ cần nhớ lại | Từ sai ≥ 2 lần trong ngày, hoặc lần cuối vẫn sai |
+
+- Câu không gắn với từ nào (dịch, đọc, nói, hỏi đáp, bài tập) được lưu kèm nội dung câu khi làm, nên nhật ký biết đã luyện câu nào. Các lượt làm trước khi có tính năng này không có nội dung câu.
+- **Phần tự viết**: Làm được / Điều mới / Cần lưu ý / Ghi chép. Gõ là tự lưu (sau 0,6 giây ngừng gõ).
+- Phần tự ghi được **chụp lại** vào nhật ký mỗi lần mở trang ngày đó, nên vẫn xem được ở máy khác sau khi đồng bộ.
+- Gộp hai máy: mỗi ô tự viết lấy bản **sửa sau** (theo giờ sửa từng ô); phần tự ghi lấy bản **đầy đủ hơn**.
+- "Các ngày đã học" hiện 10 ngày gần nhất.
+
+→ `src/core/journal.js`, `src/features/journal/journal.js`, `exItem` trong `src/features/exercises/record.js`
+
+## 17. Gõ chữ Hán và quay về sau khi học
+
+- **Gõ pinyin ra chữ Hán ngay trong ô** (Cài đặt → *Gõ pinyin ra chữ Hán*, mặc định bật): gõ "xiexie" như bình thường, thanh chữ gợi ý hiện sát ô (trên ô, thiếu chỗ thì dưới). Chạm một chữ để thay đoạn pinyin vừa gõ (đoạn chữ Latin liền trước con trỏ); không chạm thì chữ Latin giữ nguyên, nên gõ tiếng Việt vẫn bình thường. Có thêm vài dấu câu Trung. Từ điển dựng từ từ vựng và chữ trong bài, chạy offline. Ô gõ pinyin, ô gõ tiếng Việt (`data-ime="off"`) và ô tên đăng nhập không bật.
+- **Nút tra cứu nổi** (Cài đặt → *Nút tra cứu nổi*): mở bảng tra từ giống bảng tra ở bài khóa. Tìm theo chữ Hán, pinyin có/không dấu, nghĩa tiếng Việt có/không dấu. Chi tiết gồm pinyin, nghe, nghĩa, từng chữ (âm Hán Việt + nghĩa), ví dụ, đánh dấu Chưa nhớ/Đã nhớ, link tới bài. Chữ chưa có trong từ vựng thì dịch máy. Nút kéo đi chỗ khác được; ẩn khi làm kiểm tra và khi chơi trò chơi.
+- **Đóng màn học** (buổi học, luyện tập, kiểm tra, luyện viết, kỹ năng, trò chơi) thì quay về **đúng trang đứng trước đó** (lưu trong sessionStorage), không mặc định về Hôm nay.
+
+- **Bài hát / thoại có video**: video bắt đầu từ 0 giây. Nếu câu 1 không bắt đầu ở 0 giây thì có dòng **Dạo nhạc 0:00** trước câu 1; "Nghe cả bài" từ câu đầu phát từ 0 giây, kể cả phần dạo nhạc.
+
+→ `src/ui/zh-keyboard.js`, `src/ui/lookup.js`, `src/features/reading/reading.js`, `rememberPage` / `returnTarget` trong `src/ui/focus.js`
+
+## 18. Trò chơi đối kháng mới
+
+- **Trò nối cặp cuối buổi học**: ưu tiên đúng các từ vừa gặp trong buổi (từ trả lời sai trước, rồi từ mới, rồi từ ôn). Không đủ 6 từ mới lấy thêm từ khác.
+- **Đấu nối từ (词语接龙)**: 2 người cùng máy theo lượt, hoặc đấu với máy. Từ tiếp theo phải bắt đầu bằng chữ cuối của từ trước, hoặc **cùng âm** với chữ đó (vd 公斤 → 今年), để chuỗi không tắc vì vốn từ ít. Mỗi lượt 10 giây, chọn trong 6 ô: 1–2 từ nối được, có "bẫy" là từ chứa chữ đó nhưng không ở đầu. Không dùng lại từ đã nối. Sai hoặc hết giờ thì đối thủ thắng ván; ai thắng 3 ván trước thì thắng trận. Vốn từ không còn từ nối được thì đổi từ mới, không ai mất điểm. Máy càng nối dài càng dễ "bí từ".
+- **Truy tìm từ bí mật (猜词挑战)**: chia đôi màn hình như Đấu trường. Mỗi 5 giây lộ thêm một gợi ý, từ khó đến dễ: số chữ + bộ thủ / thành phần chữ đầu → nghĩa → pinyin → âm thanh. Đoán đúng được điểm bằng 4 − số gợi ý đã lộ + 1 (4, 3, 2, 1). Đoán sai bị −1 và mất quyền đoán từ đó. Phương án nhiễu ưu tiên cùng bộ và cùng số chữ. 8 từ một trận.
+
+→ `src/features/games/games3.js`, `src/features/session/session.js`

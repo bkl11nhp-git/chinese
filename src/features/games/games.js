@@ -16,6 +16,8 @@ export const GAMES = [
   { id: 'listen', title: 'Nghe chọn chữ', desc: 'Nghe phát âm, chọn chữ Hán đúng.' },
   { id: 'build', title: 'Sắp xếp câu', desc: 'Sắp các từ thành câu đúng ngữ pháp.' },
   { id: 'duel', title: 'Đấu trường 2 người', desc: 'Chia đôi màn hình, ai đúng trước được điểm.' },
+  { id: 'chain', title: 'Đấu nối từ', desc: 'Nối từ tiếng Trung, không được bí từ trước đối thủ.' },
+  { id: 'secret', title: 'Truy tìm từ bí mật', desc: 'Giải mã gợi ý, tìm từ nhanh hơn đối thủ.' },
 ];
 
 /**

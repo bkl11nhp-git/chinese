@@ -104,7 +104,7 @@ function openAddDialog(ctx, kind, existing = null) {
   const link = h('input', { type: 'url', placeholder: 'Link YouTube (không bắt buộc)', 'aria-label': 'Link YouTube', inputmode: 'url', value: existing?.media || '' });
   const zh = h('textarea', { rows: 7, class: 'han', lang: 'zh-CN', placeholder: '[00:12.30] 第一句\n[00:15.80] 第二句', 'aria-label': 'Lời tiếng Trung' });
   zh.value = zhInit;
-  const vi = h('textarea', { rows: 5, placeholder: 'Câu 1\nCâu 2', 'aria-label': 'Bản dịch tiếng Việt' });
+  const vi = h('textarea', { rows: 5, placeholder: 'Câu 1\nCâu 2', 'aria-label': 'Bản dịch tiếng Việt', dataset: { ime: 'off' } });
   vi.value = viInit;
   const err = h('p', { class: 'form-error' });
   const dlg = h('dialog', { class: 'media-dialog' },
@@ -224,7 +224,7 @@ export async function renderReader(root, ctx, { params }) {
   // Video YouTube (bài hát / thoại phim): câu có mốc thời gian → bấm ▶ thì tua video tới đó.
   const ytId = youtubeId(doc.media);
   const firstT = flat.find((x) => x.t != null)?.t ?? 0;
-  const ytFrame = ytId ? h('iframe', { class: 'yt-frame', src: `https://www.youtube-nocookie.com/embed/${ytId}?enablejsapi=1&playsinline=1&rel=0${firstT > 0 ? `&start=${Math.floor(firstT)}` : ''}`, title: doc.title, allow: 'autoplay; encrypted-media; picture-in-picture', allowfullscreen: true }) : null;
+  const ytFrame = ytId ? h('iframe', { class: 'yt-frame', src: `https://www.youtube-nocookie.com/embed/${ytId}?enablejsapi=1&playsinline=1&rel=0`, title: doc.title, allow: 'autoplay; encrypted-media; picture-in-picture', allowfullscreen: true }) : null;
   const ytCmd = (func, args = []) => ytFrame?.contentWindow?.postMessage(JSON.stringify({ event: 'command', func, args }), '*');
   // Nhận thời gian phát hiện tại từ YouTube (để tô câu theo video, không phải tua từng câu).
   let ytTime = 0;
@@ -259,6 +259,7 @@ export async function renderReader(root, ctx, { params }) {
   function followVideo() {
     if (!ytPlaying || !timed.length) return;
     const k = sentenceAt(ytTime);
+    root.querySelector('.sent.intro')?.classList.toggle('active', k < 0);
     if (k >= 0 && k !== current) {
       setCurrent(k);
       if (mode === 'step') renderStep();
@@ -321,7 +322,7 @@ export async function renderReader(root, ctx, { params }) {
       closeSheet();
       rerender();
     };
-    const meaningInput = h('input', { type: 'text', placeholder: 'Nghĩa tiếng Việt', 'aria-label': 'Nghĩa của từ', autocomplete: 'off' });
+    const meaningInput = h('input', { type: 'text', placeholder: 'Nghĩa tiếng Việt', 'aria-label': 'Nghĩa của từ', autocomplete: 'off', dataset: { ime: 'off' } });
     const mtLine = h('div', { class: 'mt-line' }, h('span', { class: 'spinner sm' }), 'Đang dịch…');
     if (!entries.length) {
       translateZhVi(word).then((r) => {
@@ -395,8 +396,9 @@ export async function renderReader(root, ctx, { params }) {
     updatePlayBtn();
     if (ytFrame && timed.length) {
       const st = flat[current]?.t != null ? flat[current] : timed[0];
-      // Đang dừng ở đầu video (chưa tới câu nào) → phát từ mốc câu đầu/câu đang chọn.
-      if (!ytPlaying || Math.abs(ytTime - st.t) > 1.2) ytPlayFrom(st.t); else ytCmd('playVideo');
+      // Từ câu đầu: phát từ 0 giây (cả phần dạo nhạc trước câu 1); câu khác: từ mốc của câu đó.
+      const from = st === timed[0] ? 0 : st.t;
+      if (!ytPlaying || ytTime < from - 0.5 || ytTime > (st === timed[0] ? st.t + 1.2 : from + 1.2)) ytPlayFrom(from); else ytCmd('playVideo');
       stopSeg = () => ytCmd('pauseVideo');
       return;
     }
@@ -558,11 +560,17 @@ export async function renderReader(root, ctx, { params }) {
     if (prefs.meaning || mode === 'step') sent?.querySelector('.s-meaning')?.classList.remove('hidden');
   }
 
+  // Có video và câu 1 không bắt đầu ở 0 giây: thêm dòng "Dạo nhạc" ở 0:00.
+  const introEl = ytFrame && timed.length && timed[0].t > 1 && mode !== 'quiz' ? () => h('div', { class: 'sent intro' },
+    h('div', { class: 'row nowrap', style: { alignItems: 'center', gap: '10px' } },
+      h('button', { class: 'say', type: 'button', 'aria-label': 'Phát từ đầu', onclick: () => { setCurrent(timed[0].idx); playingAll = true; updatePlayBtn(); ytPlayFrom(0); stopSeg = () => ytCmd('pauseVideo'); } }, icon('play')),
+      h('div', { style: { flex: 1, minWidth: 0 } }, h('span', { class: 's-time' }, '0:00'), h('span', { class: 'muted' }, doc.media_kind === 'song' ? 'Dạo nhạc' : 'Mở đầu')))) : null;
   function rerender() {
     if (mode === 'step') return renderStep();
     scoreEl.textContent = mode === 'quiz' ? quizScore() : '';
     content.replaceChildren(mode === 'quiz' ? h('p', { class: 'quiz-head' }, scoreEl) : null,...doc.paragraphs.map((p, pi) => h('section', { class: 'para' },
       p.title ? h('h3', { class: 'para-title han' }, p.title) : null,
+      pi === 0 && introEl ? introEl() : null,
       flat.filter((st) => st.pi === pi).map((st) => sentenceEl(st)))));
   }
 

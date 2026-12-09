@@ -28,7 +28,7 @@
 .btn.danger { color: var(--bad); }
 .btn.big { min-height: 54px; font-size: 17px; }
 .btn.block { width: 100%; }
-.btn.icon-only { padding: 0; width: 44px; min-height: 44px; }
+.btn.icon-only { padding: 0; width: 44px; min-height: 44px; flex: none; }
 .btn .kbd { font: 500 11px var(--font-mono); opacity: .55; }
 @media (hover: none) { .btn .kbd { display: none; } }
 

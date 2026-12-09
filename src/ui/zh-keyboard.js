@@ -1,8 +1,7 @@
-// Bàn phím tiếng Trung nổi: khi đang gõ vào một ô chữ, hiện nút "中" ở góc; bấm → bảng gõ pinyin, chọn chữ chèn vào ô.
+// Bộ gõ pinyin → chữ Hán ngay trong ô chữ (thanh chữ gợi ý nổi sát ô).
 // Từ điển dựng từ từ vựng + chữ trong bài khóa/bài đọc (core/ime.js), chạy offline.
 
 import { h } from './dom.js';
-import { icon } from './icons.js';
 import { buildIme } from '../core/ime.js';
 
 const PUNCT = ['，', '。', '？', '！', '、', '：', '“', '”'];
@@ -28,111 +27,103 @@ async function loadIme(ctx) {
   return imePromise;
 }
 
-// Ô gõ pinyin (chữ Latin) không cần bàn phím chữ Hán.
-const editable = (el) => el && ((el.tagName === 'TEXTAREA') || (el.tagName === 'INPUT' && ['text', 'search', ''].includes(el.type))) && !el.readOnly && !el.disabled && !el.closest('.zhk') && !el.classList.contains('py-input');
+// Ô gõ pinyin (bài tập gõ pinyin) và ô gõ tiếng Việt (data-ime="off") không bật bộ gõ.
+const editable = (el) => el && ((el.tagName === 'TEXTAREA') || (el.tagName === 'INPUT' && ['text', 'search', ''].includes(el.type))) && !el.readOnly && !el.disabled && !el.classList.contains('py-input') && el.dataset.ime !== 'off' && el.autocomplete !== 'username';
 
+// Đoạn pinyin đang gõ ngay trước con trỏ: chữ Latin (cho phép số thanh và dấu nháy giữa âm tiết).
+const RUN = /[a-zA-ZüÜvV][a-zA-ZüÜ1-5']*$/;
+
+/**
+ * Bộ gõ pinyin ngay trong ô: gõ "nihao" như bình thường, thanh chữ gợi ý hiện sát ô;
+ * chạm một chữ → thay đoạn pinyin vừa gõ bằng chữ đó. Không chạm thì chữ Latin vẫn giữ nguyên.
+ * Bật/tắt trong Cài đặt (ime_inline, mặc định bật).
+ */
 export function initZhKeyboard(ctx) {
   let target = null;
-  let sel = [0, 0];
-  const fab = h('button', { class: 'zhk-fab hidden', type: 'button', 'aria-label': 'Bàn phím tiếng Trung', title: 'Bàn phím tiếng Trung' }, h('span', { class: 'han' }, '中'));
-  const pyIn = h('input', { class: 'zhk-py', type: 'text', placeholder: 'pinyin', autocomplete: 'off', autocapitalize: 'off', spellcheck: false, 'aria-label': 'Pinyin' });
-  const cands = h('div', { class: 'zhk-cands', role: 'listbox', 'aria-label': 'Chữ gợi ý' });
-  const grip = h('div', { class: 'zhk-grip', 'aria-hidden': 'true' }, h('i'));
-  const panel = h('div', { class: 'zhk hidden', role: 'dialog', 'aria-label': 'Bàn phím tiếng Trung' },
-    grip,
-    h('div', { class: 'zhk-top' },
-      pyIn,
-      h('button', { class: 'zhk-key', type: 'button', 'aria-label': 'Xóa chữ', onclick: () => backspace() }, '⌫'),
-      h('button', { class: 'zhk-key', type: 'button', 'aria-label': 'Đóng', onclick: () => close() }, icon('close'))),
-    cands,
-    h('div', { class: 'zhk-punct' }, PUNCT.map((p) => h('button', { class: 'zhk-key han', type: 'button', onclick: () => insert(p) }, p))));
-  document.body.append(fab, panel);
-
-  const remember = () => { if (target) sel = [target.selectionStart ?? target.value.length, target.selectionEnd ?? target.value.length]; };
-  function insert(text) {
-    if (!target) return;
-    const v = target.value;
-    const [a, b] = sel;
-    target.value = v.slice(0, a) + text + v.slice(b);
-    sel = [a + text.length, a + text.length];
-    target.dispatchEvent(new Event('input', { bubbles: true }));
-    try { target.setSelectionRange(sel[0], sel[1]); } catch { /* bỏ qua */ }
-  }
-  function backspace() {
-    if (pyIn.value) { pyIn.value = pyIn.value.slice(0, -1); paint(); return; }
-    if (!target) return;
-    const [a, b] = sel;
-    const v = target.value;
-    const last = [...v.slice(0, a)].pop() || '';
-    const from = a === b ? a - last.length : a;
-    target.value = v.slice(0, from) + v.slice(b);
-    sel = [from, from];
-    target.dispatchEvent(new Event('input', { bubbles: true }));
-  }
+  let run = null; // { from, to }
   let list = [];
-  async function paint() {
+  const cands = h('div', { class: 'zhk-cands', role: 'listbox', 'aria-label': 'Chữ gợi ý' });
+  const punct = h('div', { class: 'zhk-pn' }, PUNCT.slice(0, 4).map((p) => h('button', { class: 'zhk-cand pn han', type: 'button', onclick: () => putPunct(p) }, p)));
+  const bar = h('div', { class: 'zhk-bar hidden', role: 'dialog', 'aria-label': 'Chữ gợi ý' }, cands, punct);
+  document.body.append(bar);
+  bar.addEventListener('pointerdown', (e) => { if (e.target.closest('button')) e.preventDefault(); }); // giữ con trỏ và bàn phím ở ô đang gõ
+  bar.addEventListener('mousedown', (e) => e.preventDefault());
+
+  const on = () => ctx.settings?.ime_inline !== false;
+  const hide = () => { bar.classList.add('hidden'); run = null; list = []; };
+
+  async function update() {
+    if (!target || !on()) return hide();
+    const caret = target.selectionStart ?? target.value.length;
+    if (caret !== (target.selectionEnd ?? caret)) return hide();
+    const m = target.value.slice(0, caret).match(RUN);
+    if (!m) return hide();
     const ime = await loadIme(ctx);
-    list = pyIn.value.trim() ? ime.lookup(pyIn.value, 30) : [];
-    cands.replaceChildren(...(list.length
-      ? list.map((w, k) => h('button', { class: 'zhk-cand han', type: 'button', role: 'option', onclick: () => pick(w) }, k < 9 ? h('small', {}, String(k + 1)) : null, w))
-      : [h('span', { class: 'zhk-empty' }, pyIn.value.trim() ? '—' : '')]));
+    const q = m[0];
+    const found = ime.lookup(q, 24);
+    // Ô có thể đã đổi trong lúc chờ nạp từ điển.
+    if (!target || target.value.slice(0, caret).match(RUN)?.[0] !== q) return;
+    if (!found.length) return hide();
+    run = { from: caret - q.length, to: caret };
+    list = found;
+    cands.replaceChildren(...found.map((w) => h('button', { class: 'zhk-cand han', type: 'button', role: 'option', onclick: () => pick(w) }, w)));
+    cands.scrollLeft = 0;
+    bar.classList.remove('hidden');
+    place();
   }
-  function pick(w) { insert(w); pyIn.value = ''; paint(); pyIn.focus(); }
-  pyIn.addEventListener('input', paint);
-  pyIn.addEventListener('keydown', (e) => {
-    if ((e.key === ' ' || e.key === 'Enter') && list.length) { e.preventDefault(); pick(list[0]); }
-    else if (e.key === 'Backspace' && !pyIn.value) { e.preventDefault(); backspace(); }
-    else if (e.key === 'Escape') close();
-  });
+  function replace(from, to, text) {
+    const v = target.value;
+    target.value = v.slice(0, from) + text + v.slice(to);
+    const at = from + text.length;
+    try { target.setSelectionRange(at, at); } catch { /* bỏ qua */ }
+    target.dispatchEvent(new Event('input', { bubbles: true }));
+    target.focus();
+  }
+  function pick(w) { if (!target || !run) return; const r = run; hide(); replace(r.from, r.to, w); }
+  function putPunct(p) {
+    if (!target) return;
+    // Còn đoạn pinyin chưa chọn: lấy chữ gợi ý đầu tiên rồi mới thêm dấu câu.
+    if (run && list.length) { const r = run, w = list[0]; hide(); replace(r.from, r.to, w + p); return; }
+    const a = target.selectionStart ?? target.value.length, b = target.selectionEnd ?? a;
+    replace(a, b, p);
+  }
 
-  function open() { remember(); panel.classList.remove('hidden'); fab.classList.add('hidden'); pyIn.value = ''; paint(); pyIn.focus(); }
-  function close() { panel.classList.add('hidden'); if (target) { target.focus(); try { target.setSelectionRange(sel[0], sel[1]); } catch { /* bỏ qua */ } } }
-  fab.addEventListener('pointerdown', (e) => e.preventDefault()); // giữ con trỏ ở ô đang gõ
-  fab.addEventListener('click', () => open());
-  // Nút 中 nằm trong ô đang gõ, sát mép phải (ô nhiều dòng: góc trên bên phải); chừa chỗ để chữ không chạy dưới nút.
-  let padded = null;
-  const unpad = () => { if (padded) { padded.el.style.paddingRight = padded.old; padded = null; } };
-  const placeFab = () => {
-    if (!target || fab.classList.contains('hidden')) return;
+  // Thanh gợi ý nằm ngay trên ô (không đủ chỗ thì nằm dưới), rộng bằng ô.
+  function place() {
+    if (!target || bar.classList.contains('hidden')) return;
     const r = target.getBoundingClientRect();
-    if (!r.width || r.bottom < 0 || r.top > innerHeight) { fab.style.visibility = 'hidden'; return; }
-    const size = Math.max(28, Math.min(36, r.height - 10));
-    const multi = target.tagName === 'TEXTAREA' && r.height > 60;
-    Object.assign(fab.style, {
-      visibility: '', width: `${size}px`, height: `${size}px`, fontSize: `${Math.round(size * 0.55)}px`,
-      left: `${r.right - size - 6}px`, top: `${multi ? r.top + 6 : r.top + (r.height - size) / 2}px`,
-    });
-  };
-  const showFab = () => {
-    if (padded?.el !== target) {
-      unpad();
-      const pr = parseFloat(getComputedStyle(target).paddingRight) || 0;
-      if (pr < 44) { padded = { el: target, old: target.style.paddingRight }; target.style.paddingRight = '46px'; }
-    }
-    fab.classList.remove('hidden');
-    placeFab();
-  };
-  const hideFab = () => { fab.classList.add('hidden'); unpad(); };
-  window.addEventListener('scroll', placeFab, true);
-  window.addEventListener('resize', placeFab);
-  globalThis.visualViewport?.addEventListener('resize', placeFab);
-  document.addEventListener('input', (e) => { if (e.target === target) placeFab(); });
-  draggable(panel, grip, 'zhk-panel-pos');
+    const vv = globalThis.visualViewport;
+    const top0 = vv?.offsetTop || 0, vh = vv?.height || innerHeight;
+    if (!r.width || r.bottom < top0 || r.top > top0 + vh) { bar.style.visibility = 'hidden'; return; }
+    const w = Math.min(Math.max(r.width, 260), innerWidth - 16);
+    const left = Math.min(Math.max(8, r.left), innerWidth - w - 8);
+    const hgt = bar.offsetHeight || 52;
+    const above = r.top - hgt - 6 >= top0 + 4;
+    Object.assign(bar.style, { visibility: '', width: `${w}px`, left: `${left}px`, top: `${above ? r.top - hgt - 6 : Math.min(r.bottom + 6, top0 + vh - hgt - 4)}px` });
+  }
 
-  document.addEventListener('focusin', (e) => {
-    if (editable(e.target)) { target = e.target; remember(); if (panel.classList.contains('hidden')) showFab(); }
-  });
+  document.addEventListener('focusin', (e) => { if (editable(e.target)) { target = e.target; update(); } });
   document.addEventListener('focusout', (e) => {
-    if (!editable(e.target)) return;
-    remember();
-    setTimeout(() => { if (!editable(document.activeElement) && !panel.contains(document.activeElement)) hideFab(); }, 150);
+    if (e.target !== target) return;
+    setTimeout(() => { if (document.activeElement !== target && !bar.contains(document.activeElement)) { hide(); target = null; } }, 120);
   });
-  for (const ev of ['keyup', 'click', 'select']) document.addEventListener(ev, (e) => { if (e.target === target) remember(); });
-  window.addEventListener('hashchange', () => { panel.classList.add('hidden'); hideFab(); target = null; });
+  document.addEventListener('input', (e) => { if (e.target === target) update(); });
+  document.addEventListener('compositionend', (e) => { if (e.target === target) update(); });
+  for (const ev of ['keyup', 'click']) document.addEventListener(ev, (e) => { if (e.target === target && !(ev === 'keyup' && e.key.length === 1)) update(); });
+  document.addEventListener('keydown', (e) => {
+    if (e.target !== target || bar.classList.contains('hidden')) return;
+    // Esc: ẩn gợi ý, giữ nguyên chữ Latin đã gõ.
+    if (e.key === 'Escape') { e.preventDefault(); hide(); }
+  });
+  window.addEventListener('scroll', place, true);
+  window.addEventListener('resize', place);
+  globalThis.visualViewport?.addEventListener('resize', place);
+  globalThis.visualViewport?.addEventListener('scroll', place);
+  window.addEventListener('hashchange', () => { hide(); target = null; });
 }
 
 /** Kéo-thả phần tử cố định (position: fixed) bằng tay cầm; nhớ vị trí. Trả về hàm cho biết lần bấm vừa rồi có kéo hay không. */
-function draggable(el, handle, key) {
+export function draggable(el, handle, key) {
   let moved = false;
   const clamp = (x, y) => {
     const r = el.getBoundingClientRect();

@@ -13,6 +13,8 @@ export const DEFAULT_SETTINGS = Object.freeze({
   theme: 'auto', // auto | light | dark
   show_pinyin_front: false,
   sound_enabled: true,
+  ime_inline: true, // gõ pinyin ngay trong ô, hiện thanh chữ gợi ý
+  lookup_fab: true, // nút tra cứu nổi
 });
 
 export function withDefaults(stored = {}) {

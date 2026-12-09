@@ -24,8 +24,8 @@ const TRANSLATE_MODES = [
   { id: 'both', label: 'Cả hai', desc: 'Gõ pinyin trước, rồi viết tay lại các câu đó', icon: 'grid', tone: 'orange' },
 ];
 
-export const GAME_ICONS = { match: 'link', race: 'bolt', build: 'blocks', listen: 'headphones', quick: 'target', compose: 'radical', duel: 'trophy', memory: 'cards' };
-const GAME_TONES = { match: 'orange', race: 'red', build: 'teal', listen: 'blue', quick: 'purple', compose: 'green', duel: 'navy', memory: 'red' };
+export const GAME_ICONS = { match: 'link', race: 'bolt', build: 'blocks', listen: 'headphones', quick: 'target', compose: 'radical', duel: 'trophy', memory: 'cards', chain: 'link', secret: 'search' };
+const GAME_TONES = { match: 'orange', race: 'red', build: 'teal', listen: 'blue', quick: 'purple', compose: 'green', duel: 'navy', memory: 'red', chain: 'gold', secret: 'rose' };
 const speechOk = () => !!(globalThis.SpeechRecognition || globalThis.webkitSpeechRecognition);
 
 const RECENT_MS = 3 * 86_400_000;
@@ -141,6 +141,8 @@ export async function renderHub(root, ctx, { query = {}, name } = {}) {
     build: s.build_done ? `Đã xây ${s.build_done} câu` : 'Chưa chơi',
     listen: s.best_listen != null ? `Tốt nhất ${s.best_listen}/10` : 'Chưa chơi',
     duel: s.duel_played ? `${s.duel_played} trận · ${s.duel_last}` : 'Chưa chơi',
+    chain: s.best_chain ? `Chuỗi ${s.best_chain} từ` : 'Chưa chơi',
+    secret: s.secret_played ? `${s.secret_played} trận` : 'Chưa chơi',
   };
   const setScope = async (v) => { await ctx.repo.saveSettings({ practice_scope: v }); await ctx.refreshSettings(); ctx.navigate(`${tab === 'games' ? 'games' : 'practice'}?scope=${v}`); };
   const scopeLabel = /^L\d+(,L\d+)*$/.test(scope) ? (() => { const n = scope.split(',').map((x) => Number(x.slice(1))); return n.length === 1 ? `Bài ${n[0]}` : n.length <= 4 ? `Bài ${n.join(', ')}` : `${n.length} bài đã chọn`; })() : (SCOPES.find((x) => x[0] === scope)?.[1] || '');

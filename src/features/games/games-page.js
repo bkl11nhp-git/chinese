@@ -6,6 +6,7 @@ import { focusShell, returnTarget } from '../../ui/focus.js';
 import { cue } from '../../ui/feedback.js';
 import { GAMES, gameCards, matchGame, raceGame, buildGame, listenGame, chineseVoice } from './games.js';
 import { quickGame, composeGame, duelGame, memoryGame, starsFor } from './games2.js';
+import { chainGame, secretGame } from './games3.js';
 import { loadDecomp } from '../../ui/char-anatomy.js';
 import { freshOrder, markSeen } from '../../core/variety.js';
 
@@ -16,13 +17,14 @@ export async function renderList(root, ctx) {
     race: s.best_race ? `Kỷ lục: ${s.best_race} đúng` : '',
     build: s.build_done ? `Đã xây ${s.build_done} câu` : '',
     listen: s.best_listen != null ? `Tốt nhất: ${s.best_listen}/10` : '',
+    chain: s.best_chain ? `Chuỗi dài nhất: ${s.best_chain} từ` : '',
   };
   mount(root,
     h('div', { class: 'large-title' }, h('h1', {}, 'Trò chơi')),
     h('p', { class: 'muted' }, 'Mỗi trò dưới 2 phút. Dùng từ đã học; kết quả chỉ ảnh hưởng nhẹ tới lịch ôn.'),
     h('div', { class: 'grid', style: { gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))' } },
       GAMES.map((g) => h('a', { class: 'card px-box', href: `#/game/${g.id}`, style: { textDecoration: 'none', color: 'var(--ink)' } },
-        h('div', { style: { width: '28px', height: '28px', marginBottom: '8px' } }, icon({ match: 'link', race: 'bolt', build: 'puzzle', listen: 'headphones' }[g.id] || 'game')),
+        h('div', { style: { width: '28px', height: '28px', marginBottom: '8px' } }, icon({ match: 'link', race: 'bolt', build: 'puzzle', listen: 'headphones', chain: 'link', secret: 'search' }[g.id] || 'game')),
         h('h2', { style: { marginBottom: '4px' } }, g.title),
         h('p', { class: 'muted small', style: { margin: 0 } }, g.desc),
         best[g.id] ? h('p', { class: 'small', style: { margin: '8px 0 0', fontWeight: 600 } }, best[g.id]) : null))));
@@ -141,6 +143,28 @@ export async function renderGame(root, ctx, { params }) {
         const [a, b] = r.scores;
         // Trò 2 người không chấm sao: lưu số trận và tỉ số trận gần nhất.
         await ctx.repo.saveSettings({ duel_played: (ctx.settings.duel_played || 0) + 1, duel_last: `${a}–${b}` });
+        await ctx.refreshSettings();
+        resultView(a === b ? 'Hòa!' : a > b ? 'Đỏ thắng!' : 'Xanh thắng!', [`Đỏ ${a} – ${b} Xanh`]);
+      } });
+  }
+  else if (game.id === 'chain') {
+    const { charPinyin } = await import('../../core/pinyin-text.js');
+    current = chainGame({ onProgress, cards: data.cards, sylOf: charPinyin, onResult: record,
+      onDone: async (r) => {
+        if (r.skipped) return resultView('Chưa đủ từ', ['Học thêm vài bài rồi quay lại nhé.']);
+        const [a, b] = r.scores;
+        await ctx.repo.saveSettings({ chain_played: (ctx.settings.chain_played || 0) + 1, best_chain: Math.max(ctx.settings.best_chain || 0, r.longest) });
+        await ctx.refreshSettings();
+        resultView(`${r.names[a > b ? 0 : 1]} thắng!`, [`${r.names[0]} ${a} – ${b} ${r.names[1]}`, `Chuỗi dài nhất: ${r.longest} từ`]);
+      } });
+  } else if (game.id === 'secret') {
+    document.body.classList.add('duel-mode');
+    const decomp = await loadDecomp();
+    current = secretGame({ onProgress, cards: gameCards(data, 8), pool: data.cards, decomp, onResult: record,
+      onDone: async (r) => {
+        document.body.classList.remove('duel-mode');
+        const [a, b] = r.scores;
+        await ctx.repo.saveSettings({ secret_played: (ctx.settings.secret_played || 0) + 1 });
         await ctx.refreshSettings();
         resultView(a === b ? 'Hòa!' : a > b ? 'Đỏ thắng!' : 'Xanh thắng!', [`Đỏ ${a} – ${b} Xanh`]);
       } });
