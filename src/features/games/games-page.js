@@ -3,7 +3,8 @@
 import { h, mount } from '../../ui/dom.js';
 import { icon, badgeIcon } from '../../ui/icons.js';
 import { focusShell, returnTarget } from '../../ui/focus.js';
-import { cue } from '../../ui/feedback.js';
+import { cue, setFeedbackEnabled } from '../../ui/feedback.js';
+import { setSfxEnabled } from '../../ui/sfx.js';
 import { GAMES, gameCards, matchGame, raceGame, buildGame, listenGame, chineseVoice } from './games.js';
 import { quickGame, composeGame, duelGame, memoryGame, starsFor } from './games2.js';
 import { chainGame, secretGame } from './games3.js';
@@ -24,7 +25,7 @@ export async function renderList(root, ctx) {
     h('div', { class: 'large-title' }, h('h1', {}, 'Trò chơi')),
     h('p', { class: 'muted' }, 'Mỗi trò dưới 2 phút. Dùng từ đã học; kết quả chỉ ảnh hưởng nhẹ tới lịch ôn.'),
     h('div', { class: 'grid', style: { gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))' } },
-      GAMES.filter((g) => !g.arena).map((g) => h('a', { class: 'card px-box', href: g.href || `#/game/${g.id}`, style: { textDecoration: 'none', color: 'var(--ink)' } },
+      GAMES.filter((g) => !g.arena && !g.hidden).map((g) => h('a', { class: 'card px-box', href: g.href || `#/game/${g.id}`, style: { textDecoration: 'none', color: 'var(--ink)' } },
         h('div', { style: { width: '28px', height: '28px', marginBottom: '8px' } }, icon({ match: 'link', race: 'bolt', build: 'puzzle', listen: 'headphones', chain: 'link', secret: 'search' }[g.id] || 'game')),
         h('h2', { style: { marginBottom: '4px' } }, g.title),
         h('p', { class: 'muted small', style: { margin: 0 } }, g.desc),
@@ -85,6 +86,15 @@ export async function renderGame(root, ctx, { params }) {
   };
   const shell = focusShell({ onClose });
   mount(root, shell.el);
+  // Âm thanh trò chơi: nút loa trên thanh trên cùng, nhớ lựa chọn (game_sound).
+  const soundOn = () => ctx.settings.game_sound !== false;
+  const applySound = () => { setSfxEnabled(soundOn()); setFeedbackEnabled(ctx.settings.sound_enabled !== false && soundOn()); };
+  const soundBtn = h('button', { class: 'focus-sound', type: 'button', onclick: async () => {
+    await ctx.repo.saveSettings({ game_sound: !soundOn() }); await ctx.refreshSettings(); applySound(); paintSound();
+  } });
+  const paintSound = () => { soundBtn.replaceChildren(icon(soundOn() ? 'speaker' : 'mute')); soundBtn.classList.toggle('off', !soundOn()); soundBtn.setAttribute('aria-label', soundOn() ? 'Tắt âm thanh' : 'Bật âm thanh'); };
+  paintSound(); applySound();
+  shell.el.querySelector('.focus-top')?.append(soundBtn);
   shell.setProgress(0, '');
   const stage = shell.main;
   const record = (id, ok) => (cue(ok ? 'tap' : 'bad'), ctx.repo.recordReview({ cardId: id, quality: ok ? 4 : 2, activity: 'game', sessionId: tracker.session.id, mode: 'light' }));
@@ -232,10 +242,10 @@ export async function renderGame(root, ctx, { params }) {
   }
   else if (game.id.startsWith('arena-')) {
     const mode = game.id.slice(6);
-    const start = ({ solo } = {}) => {
+    const start = ({ solo, turns } = {}) => {
     stage.replaceChildren();
     document.body.classList.add('duel-mode');
-    current = arenaGame({ mode, solo, onProgress, cards: gameCards(data, 60), pool: data.cards,
+    current = arenaGame({ mode, solo, turns, onProgress, cards: gameCards(data, 60), pool: data.cards,
       onDone: async (r) => {
         document.body.classList.remove('duel-mode');
         const played = { ...(ctx.settings.arena_played || {}) };
@@ -249,5 +259,5 @@ export async function renderGame(root, ctx, { params }) {
     stage.append(arenaIntro(mode, start));
   }
   if (current && !current.el.isConnected) stage.append(current.el);
-  return () => { if (current?.active?.()) saveState(); pauseEl?.remove(); document.body.classList.remove('duel-mode'); current?.destroy?.(); shell.destroy(); return tracker.stop(); };
+  return () => { setFeedbackEnabled(ctx.settings.sound_enabled !== false); if (current?.active?.()) saveState(); pauseEl?.remove(); document.body.classList.remove('duel-mode'); current?.destroy?.(); shell.destroy(); return tracker.stop(); };
 }

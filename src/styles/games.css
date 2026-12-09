@@ -301,7 +301,7 @@ body.duel-mode .focus { max-width: min(1180px, 100vw) !important; }
 .bt-fighter .ar-fx { top: 10%; }
 
 /* ============ Câu cá ============ */
-.ar-fish .du-side { grid-template-rows: auto minmax(0, 1fr) auto auto; }
+.ar-fish .du-side { grid-template-rows: auto auto minmax(0, 1fr) auto; }
 .ar-fish .ar-opts { display: none; }
 .ar-fish .ar-scene { grid-template-rows: minmax(0, 1fr) auto; min-height: 0; }
 .ar-fish .ar-ask { min-height: 52px; }
@@ -413,3 +413,57 @@ body.duel-mode .focus { max-width: min(1180px, 100vw) !important; }
   .rc-car { width: 52px; height: 52px; margin-top: -26px; } .rc-lane:not(.me) .rc-car { width: 38px; height: 38px; margin-top: -19px; }
   .bt-body { width: 84px; height: 84px; } .bt-fighter.me .bt-body { width: 100px; height: 100px; }
 }
+
+/* Chơi lần lượt (điện thoại): người có lượt dùng cả màn hình, người kia thu thành thanh nhỏ */
+.duel.turns { display: flex; flex-direction: column; max-width: 720px; margin: 0 auto; }
+.duel.turns .du-side { transform: none; flex: 1; min-height: 0; }
+.duel.turns .du-side.idle { flex: none; display: flex; align-items: center; padding: 8px 14px; border-radius: 16px; opacity: .8; }
+.duel.turns .du-side.idle > :not(.du-head) { display: none; }
+.duel.turns .du-side.idle .du-head { flex: 1; }
+.duel.turns .du-mid { writing-mode: horizontal-tb; }
+.duel.turns .tr-grid { width: min(100%, 320px, 34dvh); gap: 8px; }
+.ar-turn { display: grid; justify-items: center; gap: 8px; padding: 22px 30px; border-radius: 26px; background: var(--surface); box-shadow: 0 18px 40px rgba(0, 0, 0, .16); animation: ar-count .5s var(--ease-spring); }
+.ar-turn .ar-avatar { width: 76px; height: 76px; animation: ar-jump .5s ease-in-out infinite alternate; }
+.ar-turn strong { font-size: 24px; font-weight: 900; }
+
+/* Săn kho báu: chọn ô để đào */
+button.tr-cell { padding: 0; border: 0; font: inherit; cursor: default; -webkit-tap-highlight-color: transparent; }
+.digging .tr-cell:not(.dug) { cursor: pointer; animation: tr-can 1s ease-in-out infinite; box-shadow: inset 0 -4px 0 rgba(0, 0, 0, .1), 0 0 0 3px #ffd34d, 0 0 16px #ffd34d; }
+.digging .tr-cell:not(.dug):hover { transform: translateY(-3px); }
+@keyframes tr-can { 50% { filter: brightness(1.12); } }
+.digging .ar-opts { opacity: .35; pointer-events: none; }
+.ar-q.dig { color: #c27c12; font-size: clamp(20px, 5vw, 26px); font-weight: 900; animation: ar-pulse 1s infinite; }
+.tr-cell.gold { background: #ffe8a3; box-shadow: inset 0 0 0 3px #f6b91d; }
+.tr-cell.trap { background: #8a8f9c; }
+.tr-cell.line { background: #ffd34d; box-shadow: 0 0 0 3px #e09a0e, 0 0 24px #ffd34d; animation: tr-line .6s var(--ease-spring) infinite alternate; }
+@keyframes tr-line { to { transform: scale(1.06); } }
+.tr-n { position: absolute; z-index: 2; top: 4px; right: 4px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 99px; background: #2b2f3a; color: #fff; font: 900 12px/20px var(--font); }
+@media (hover: hover) and (pointer: fine) {
+  .digging .tr-cell[data-key]:not(.dug)::after { content: attr(data-key); position: absolute; z-index: 3; top: 4px; left: 4px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 6px; background: #fff; border: 1px solid var(--line-strong); color: var(--ink-2); font: 800 11px/18px var(--font); }
+}
+
+/* 2 người chia đôi trên điện thoại: thu gọn cảnh để không chèn vào nhau */
+@media (orientation: portrait) {
+  .duel:not(.solo):not(.turns) .du-side { padding: 10px; gap: 6px; }
+  .duel:not(.solo):not(.turns) .ar-ask { min-height: 30px; }
+  .duel:not(.solo):not(.turns) .ar-q.hanzi .han { font-size: 30px; }
+  .duel:not(.solo):not(.turns) .rc-track { padding: 5px; gap: 4px; }
+  .duel:not(.solo):not(.turns) .rc-lane { height: 34px; } .duel:not(.solo):not(.turns) .rc-lane:not(.me) { height: 26px; }
+  .duel:not(.solo):not(.turns) .rc-car { width: 30px; height: 30px; margin-top: -15px; } .duel:not(.solo):not(.turns) .rc-lane:not(.me) .rc-car { width: 22px; height: 22px; margin-top: -11px; }
+  .duel:not(.solo):not(.turns) .bt-stage { padding: 6px 8px 8px; }
+  .duel:not(.solo):not(.turns) .bt-body, .duel:not(.solo):not(.turns) .bt-fighter.me .bt-body { width: 46px; height: 46px; }
+  .duel:not(.solo):not(.turns) .arena .du-opt, .duel.arena:not(.solo):not(.turns) .du-opt { min-height: 48px; }
+  .duel:not(.solo):not(.turns) .ar-opts { grid-auto-rows: minmax(46px, 80px); gap: 6px; }
+  .duel:not(.solo):not(.turns) .ar-vs { display: none; }
+}
+
+/* Nút bật/tắt âm thanh trò chơi */
+.focus-sound { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; border: 0; background: none; color: var(--ink-2); cursor: pointer; }
+.focus-sound svg { width: 22px; height: 22px; }
+.focus-sound.off { color: var(--muted); }
+
+/* Đấu trường vừa khít màn hình (không cuộn trang, không bị thanh trên che) */
+body.duel-mode .focus:has(.duel.arena) { height: 100dvh; min-height: 0; overflow: hidden; }
+body.duel-mode .focus:has(.duel.arena) .focus-main { display: flex; flex-direction: column; min-height: 0; padding-bottom: 0 !important; }
+body.duel-mode .duel.arena { flex: 1; height: auto; min-height: 0; }
+@media (orientation: landscape) { .tr-grid { width: min(100%, 240px, 30dvh); } .arena .ar-opts { grid-auto-rows: minmax(56px, 100px); } }

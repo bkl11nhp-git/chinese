@@ -12,9 +12,10 @@ import { flashText, bump } from '../../ui/feedback.js';
 export const GAMES = [
   { id: 'memory', title: 'Lật thẻ ghi nhớ', desc: 'Lật 2 thẻ tìm cặp chữ – nghĩa, càng ít lượt càng tốt.' },
   { id: 'quick', title: 'Chọn nhanh', desc: 'Nhìn nghĩa / pinyin, chạm đúng chữ thật nhanh.' },
-  { id: 'compose', title: 'Ghép chữ Hán', desc: 'Kéo thả bộ thủ, thành phần thành chữ.' },
-  { id: 'listen', title: 'Nghe chọn chữ', desc: 'Nghe phát âm, chọn chữ Hán đúng.' },
-  { id: 'build', title: 'Sắp xếp câu', desc: 'Sắp các từ thành câu đúng ngữ pháp.' },
+  // Ẩn khỏi danh sách: đã có trong Luyện tập (Cấu tạo chữ, Nghe, Ghép câu). Đường dẫn cũ vẫn chạy.
+  { id: 'compose', title: 'Ghép chữ Hán', desc: 'Kéo thả bộ thủ, thành phần thành chữ.' , hidden: true },
+  { id: 'listen', title: 'Nghe chọn chữ', desc: 'Nghe phát âm, chọn chữ Hán đúng.' , hidden: true },
+  { id: 'build', title: 'Sắp xếp câu', desc: 'Sắp các từ thành câu đúng ngữ pháp.' , hidden: true },
   { id: 'duel', title: 'Đấu trường 2 người', desc: 'Chia đôi màn hình, ai đúng trước được điểm.', href: '#/arena' },
   { id: 'chain', title: 'Đấu nối từ', desc: 'Nối từ tiếng Trung, không được bí từ trước đối thủ.' },
   { id: 'secret', title: 'Truy tìm từ bí mật', desc: 'Giải mã gợi ý, tìm từ nhanh hơn đối thủ.' },

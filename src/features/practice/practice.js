@@ -173,7 +173,7 @@ export async function renderHub(root, ctx, { query = {}, name } = {}) {
         st ? h('span', { class: 'sk-score' }, `${Math.round(st.best * 100)}%`) : icon('chevron'));
     })) : null,
 
-    tab === 'games' ? h('div', { class: 'game-grid' }, GAMES.filter((g) => !g.arena).map((g) => h('a', { class: ['game-card', `tone-${GAME_TONES[g.id]}`], href: g.href || `#/game/${g.id}` },
+    tab === 'games' ? h('div', { class: 'game-grid' }, GAMES.filter((g) => !g.arena && !g.hidden).map((g) => h('a', { class: ['game-card', `tone-${GAME_TONES[g.id]}`], href: g.href || `#/game/${g.id}` },
       h('span', { class: 'gc-ic' }, icon(GAME_ICONS[g.id] || 'game')),
       h('strong', {}, g.title),
       h('span', { class: 'sk-desc' }, g.desc),

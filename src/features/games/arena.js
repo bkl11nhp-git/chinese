@@ -5,7 +5,8 @@
 import { h, mount } from '../../ui/dom.js';
 import { icon } from '../../ui/icons.js';
 import { shuffle, distractors } from '../../core/exercises.js';
-import { cue, bump } from '../../ui/feedback.js';
+import { bump } from '../../ui/feedback.js';
+import { sfx } from '../../ui/sfx.js';
 
 export const ARENA_MODES = [
   { id: 'race', title: 'Đua tốc độ', sub: 'Ai về đích trước?', icon: 'bolt', tone: 'orange' },
@@ -16,13 +17,16 @@ export const ARENA_MODES = [
 
 const RACE_GOAL = 12;
 const FISH_SECONDS = 90;
+const FISH_TURNS = 8;
 const GRID = 3;
+const LINES = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
+const near8 = (c) => [...Array(GRID * GRID).keys()].filter((x) => x !== c && Math.abs((x % GRID) - (c % GRID)) <= 1 && Math.abs(Math.floor(x / GRID) - Math.floor(c / GRID)) <= 1);
 
 const RULES = {
   race: ['Trả lời đúng: chạy lên 1 bước, đúng liền 3 câu thì tăng tốc 2 bước.', 'Trả lời sai: lùi 1 bước.', `Ai về đích (${RACE_GOAL} bước) trước là thắng.`],
   battle: ['Mỗi người có 100 máu.', 'Trả lời đúng: đánh đối thủ 10 máu, đúng liền nhiều câu đánh mạnh hơn (tối đa 20).', 'Trả lời sai: tự mất 5 máu. Hết máu là thua.'],
-  fish: [`Có ${FISH_SECONDS} giây. Mỗi con cá trong hồ mang một đáp án.`, 'Bấm đúng con cá mang đáp án đúng để câu nó lên. Bấm sai thì cá chạy mất.', 'Từ càng khó cá càng to: 1, 2 hoặc 3 kg. Hết giờ, ai câu được nhiều kg hơn là thắng.'],
-  treasure: ['Mỗi người có một bản đồ 9 ô, giấu 1 rương báu, 2 túi xu và 1 quả bom.', 'Trả lời đúng: đào 1 ô, đúng liền 3 câu đào 2 ô. Ô càng đỏ càng gần rương.', 'Đào trúng bom phải đứng yên 2 giây. Ai đào ra rương trước là thắng.'],
+  fish: ['Mỗi con cá trong hồ mang một đáp án. Bấm đúng con mang đáp án đúng để câu nó lên, bấm sai thì cá chạy mất.', 'Từ càng khó cá càng to: 1, 2 hoặc 3 kg. Đúng liền 3 câu được thêm 0,5 kg.', `Chơi cùng lúc: ${FISH_SECONDS} giây. Chơi lần lượt: mỗi người ${FISH_TURNS} lượt. Ai câu được nhiều kg hơn là thắng.`],
+  treasure: ['Mỗi người có một bãi 9 ô, giấu 2 quả bom, các ô còn lại là vàng.', 'Trả lời đúng được chọn 1 ô để đào, đúng liền 3 câu được đào 2 ô. Số trên ô vàng là số bom ở các ô sát bên.', 'Ai có 3 ô vàng thẳng hàng (ngang, dọc hoặc chéo) trước là thắng. Đào trúng bom thì ô đó hỏng và phải đứng yên 2 giây.'],
 };
 
 const clean = (s) => String(s || '').replace(/（.*?）|\(.*?\)/g, '').trim();
@@ -83,7 +87,9 @@ export function arenaIntro(mode, onStart) {
     avatar(PLAYERS[1].color, 'happy', 'ai-p2'));
   const key = (k) => h('kbd', {}, k);
   // Điện thoại dọc: Câu cá và Săn kho báu chia đôi màn hình thì quá nhỏ → mặc định đấu với máy (toàn màn hình).
-  let solo = (mode === 'fish' || mode === 'treasure') && matchMedia('(max-width: 600px)').matches;
+  // 2 người trên điện thoại dọc ở 2 chế độ này: chơi lần lượt, mỗi lượt cả màn hình.
+  const narrow = (mode === 'fish' || mode === 'treasure') && matchMedia('(max-width: 600px)').matches;
+  let solo = false;
   const keysEl = h('div', { class: 'ai-keys' },
     h('div', { class: 'ai-key p1' }, h('span', { class: 'du-name' }, 'Đỏ'), key('Q'), key('W'), key('A'), key('S')),
     h('div', { class: 'ai-key p2' }, h('span', { class: 'du-name' }, 'Xanh'), key('I'), key('O'), key('K'), key('L')));
@@ -97,29 +103,31 @@ export function arenaIntro(mode, onStart) {
     h('h1', {}, m.title),
     h('p', { class: 'ai-sub' }, m.sub),
     h('ol', { class: 'ai-rules' }, RULES[mode].map((r) => h('li', {}, r))),
-    h('div', { class: 'ch-who-row' }, who(false, 'user', '2 người', 'Chia đôi màn hình'), who(true, 'sparkle', 'Đấu với máy', 'Một mình, toàn màn hình')),
+    h('div', { class: 'ch-who-row' }, who(false, 'user', '2 người', narrow ? 'Lần lượt từng người' : 'Chia đôi màn hình'), who(true, 'sparkle', 'Đấu với máy', 'Một mình, toàn màn hình')),
     keysEl,
-    h('button', { class: 'btn primary big block', type: 'button', onclick: () => onStart({ solo }) }, icon('play'), 'Bắt đầu'));
+    h('button', { class: 'btn primary big block', type: 'button', onclick: () => onStart({ solo, turns: !solo && narrow }) }, icon('play'), 'Bắt đầu'));
 }
 
 /** Phím cho mỗi bên theo vị trí ô (lưới 2 cột hoặc 3 cột). */
 const KEYS = {
   2: [['KeyQ', 'KeyW', 'KeyA', 'KeyS'], ['KeyI', 'KeyO', 'KeyK', 'KeyL']],
   3: [['KeyQ', 'KeyW', 'KeyE', 'KeyA', 'KeyS', 'KeyD'], ['KeyU', 'KeyI', 'KeyO', 'KeyJ', 'KeyK', 'KeyL']],
+  9: [['KeyQ', 'KeyW', 'KeyE', 'KeyA', 'KeyS', 'KeyD', 'KeyZ', 'KeyX', 'KeyC'], ['KeyU', 'KeyI', 'KeyO', 'KeyJ', 'KeyK', 'KeyL', 'KeyM', 'Comma', 'Period']],
 };
-const keyLabel = (code) => code.replace('Key', '');
+const keyLabel = (code) => ({ Comma: ',', Period: '.' })[code] || code.replace('Key', '');
 
 /**
  * Bàn phím cho trò chia đôi màn hình: optsOf(k) → các nút đáp án của bên k (theo thứ tự trên lưới).
  * Gắn nhãn phím lên nút (chỉ hiện trên máy có chuột), trả về { label, off }.
  */
 export function duelKeys(optsOf, cols = 2) {
-  const map = KEYS[cols];
-  const label = () => [0, 1].forEach((k) => optsOf(k).forEach((b, i) => { if (map[k][i]) b.dataset.key = keyLabel(map[k][i]); }));
+  // cols có thể là hàm theo từng bên (vd Săn kho báu: đang đào thì phím chọn ô 3×3).
+  const mapOf = (k) => KEYS[typeof cols === 'function' ? cols(k) : cols][k];
+  const label = () => [0, 1].forEach((k) => optsOf(k).forEach((b, i) => { const m = mapOf(k); if (m[i]) b.dataset.key = keyLabel(m[i]); }));
   const onKey = (e) => {
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA/.test(document.activeElement?.tagName || '')) return;
     for (const k of [0, 1]) {
-      const i = map[k].indexOf(e.code);
+      const i = mapOf(k).indexOf(e.code);
       if (i < 0) continue;
       const b = optsOf(k)[i];
       if (b && !b.disabled) { e.preventDefault(); b.click(); }
@@ -152,23 +160,20 @@ function confetti(host) {
 }
 
 /** Một trận đấu trường. Trả về { el, destroy, pause, resume, active }. */
-export function arenaGame({ mode, cards, pool, onDone, onProgress, solo = false }) {
-  const root = h('div', { class: ['duel', 'arena', `ar-${mode}`, solo ? 'solo' : ''] });
+export function arenaGame({ mode, cards, pool, onDone, onProgress, solo = false, turns = false }) {
+  const root = h('div', { class: ['duel', 'arena', `ar-${mode}`, solo ? 'solo' : '', turns ? 'turns' : ''] });
   // Bỏ từ chỉ là chú thích ngữ pháp "(bổ ngữ…)" hoặc có nhiều cách đọc: không hợp làm câu hỏi nhanh.
   const usable = (c) => clean(c.hanzi) && c.meaning && c.pinyin && !/^\(/.test(c.meaning) && !/\//.test(c.pinyin);
   const deck = cards.filter(usable);
   pool = pool.filter(usable);
-  const P = PLAYERS.map((p, k) => ({ ...p, name: solo ? (k ? 'Bạn' : 'Máy') : p.name, combo: 0, pos: 0, hp: 100, kg: 0, fish: 0, dug: new Map(), coins: 0, i: 0, lock: true, t0: 0, q: null }));
+  const P = PLAYERS.map((p, k) => ({ ...p, name: solo ? (k ? 'Bạn' : 'Máy') : p.name, combo: 0, pos: 0, hp: 100, kg: 0, fish: 0, dug: new Map(), digs: 0, turns: 0, i: 0, lock: true, t0: 0, q: null }));
+  let cur = 0; // chơi lần lượt: bên đang có lượt
   let over = false, paused = false, timer = null, left = FISH_SECONDS, started = false;
   const timeouts = new Set();
   const later = (fn, ms) => { const t = setTimeout(() => { timeouts.delete(t); if (!over) fn(); }, ms); timeouts.add(t); };
 
-  for (const p of P) {
-    const cells = shuffle([...Array(GRID * GRID).keys()], Math.random);
-    p.treasure = cells[0];
-    p.coinsAt = new Set(cells.slice(1, 3));
-    p.trapsAt = new Set(cells.slice(3, 4));
-  }
+  for (const p of P) p.bombs = new Set(shuffle([...Array(GRID * GRID).keys()], Math.random).slice(0, 2));
+  const gold = (p) => [...p.dug.values()].filter((v) => v === 'gold').length;
 
   const sides = P.map((p, k) => {
     const stat = h('span', { class: 'ar-stat' });
@@ -176,15 +181,15 @@ export function arenaGame({ mode, cards, pool, onDone, onProgress, solo = false 
     const askEl = h('div', { class: 'du-ask ar-ask' });
     const opts = h('div', { class: 'du-opts ar-opts' });
     const combo = h('span', { class: 'ar-combo' });
-    const el = h('div', { class: ['du-side', p.cls] }, h('div', { class: 'du-head' }, h('span', { class: 'du-name' }, p.name), combo, stat), scene, askEl, opts);
+    const el = h('div', { class: ['du-side', p.cls] }, h('div', { class: 'du-head' }, h('span', { class: 'du-name' }, p.name), combo, stat), askEl, scene, opts);
     return { k, p, el, stat, scene, askEl, opts, combo, parts: {} };
   });
   const mid = h('div', { class: 'du-mid' });
   const overlay = h('div', { class: 'ar-overlay' });
   if (solo) sides[0].el.classList.add('bot');
   mount(root, sides[0].el, mid, sides[1].el, overlay);
-  const btnsOf = (s) => (mode === 'fish' ? [...s.parts.water?.querySelectorAll('.fs-fish.live') || []] : [...s.opts.children]);
-  const keys = duelKeys((k) => (solo && k === 0 ? [] : btnsOf(sides[k])), 2);
+  const btnsOf = (s) => (mode === 'fish' ? [...s.parts.water?.querySelectorAll('.fs-fish.live') || []] : s.p.digs > 0 ? s.parts.cells : [...s.opts.children]);
+  const keys = duelKeys((k) => ((solo && k === 0) || (turns && k !== cur) ? [] : btnsOf(sides[k])), (k) => (sides[k].p.digs > 0 ? 9 : 2));
   const other = (s) => sides[1 - s.k];
 
   // ---------------- dựng cảnh một lần, sau đó chỉ cập nhật (để hiệu ứng chạy mượt)
@@ -218,7 +223,7 @@ export function arenaGame({ mode, cards, pool, onDone, onProgress, solo = false 
       s.parts = { pond, sky: sky.querySelector('svg'), water, vs };
       s.scene.append(pond, vs);
     } else if (mode === 'treasure') {
-      const cells = [...Array(GRID * GRID).keys()].map(() => h('span', { class: 'tr-cell' }, moundArt()));
+      const cells = [...Array(GRID * GRID).keys()].map((i) => h('button', { class: 'tr-cell', type: 'button', 'aria-label': `Ô ${i + 1}`, onclick: () => dig(s, i) }, moundArt()));
       const vs = h('div', { class: 'ar-vs' });
       s.parts = { cells, vs };
       s.scene.append(h('div', { class: 'tr-map' }, h('div', { class: 'tr-grid' }, cells)), vs);
@@ -271,17 +276,18 @@ export function arenaGame({ mode, cards, pool, onDone, onProgress, solo = false 
     const dt = (performance.now() - p.t0) / 1000;
     if (o === p.q.right) {
       p.combo++;
-      btn.classList.add('correct'); cue('good');
+      btn.classList.add('correct'); sfx('good'); navigator.vibrate?.(15);
       burst(s.el, btn, p.color);
-      hit(s, true, dt, btn);
-      later(() => ask(s), mode === 'fish' ? 900 : 360);
+      if (turns) p.turns++;
+      if (hit(s, true, dt, btn) !== 'dig') next(s, mode === 'fish' ? 900 : 360);
     } else {
       p.combo = 0;
-      btn.classList.add('wrong'); cue('bad');
+      btn.classList.add('wrong'); sfx('bad'); navigator.vibrate?.([30, 40, 30]);
+      if (turns) p.turns++;
       s.el.classList.remove('flash-bad'); void s.el.offsetWidth; s.el.classList.add('flash-bad');
       btnsOf(s).forEach((b) => { if (b.textContent === p.q.right) b.classList.add('correct'); });
       hit(s, false, dt, btn);
-      later(() => ask(s), 950);
+      next(s, 950);
     }
     s.combo.textContent = p.combo >= 2 ? `🔥 ×${p.combo}` : '';
     if (p.combo >= 2) bump(s.combo);
@@ -301,6 +307,7 @@ export function arenaGame({ mode, cards, pool, onDone, onProgress, solo = false 
       const step = ok ? (p.combo >= 3 ? 2 : 1) : -1;
       p.pos = Math.max(0, Math.min(RACE_GOAL, p.pos + step));
       for (const x of sides) anim(x === s ? x.parts.mine.car : x.parts.theirs.car, ok ? (step > 1 ? 'turbo' : 'boost') : 'trip', 700);
+      setTimeout(() => sfx(ok ? (step > 1 ? 'turbo' : 'step') : 'trip'), 90);
       if (ok && step > 1) float(s, 'Tăng tốc!');
       if (!ok) float(s, 'Vấp ngã!', false);
       if (p.pos >= RACE_GOAL) end(s.k);
@@ -313,9 +320,11 @@ export function arenaGame({ mode, cards, pool, onDone, onProgress, solo = false 
         anim(o.parts.theirs.body, 'lunge'); anim(o.parts.mine.body, 'ouch');
         float(s, `−${dmg}`, true, s.parts.theirs.el); float(o, `−${dmg}`, false, o.parts.mine.el);
         anim(o.el, 'hurt', 400);
+        setTimeout(() => sfx('hit'), 120);
         if (o.p.hp <= 0) end(s.k);
       } else {
         p.hp = Math.max(0, p.hp - 5);
+        setTimeout(() => sfx('hurt'), 120);
         anim(s.parts.mine.body, 'ouch'); anim(o.parts.theirs.body, 'ouch');
         float(s, '−5', false, s.parts.mine.el);
         if (p.hp <= 0) end(1 - s.k);
@@ -333,41 +342,79 @@ export function arenaGame({ mode, cards, pool, onDone, onProgress, solo = false 
         btn.style.setProperty('--to', `${-(r.left - pr.left) + 6}px`);
         btn.style.setProperty('--line', `${r.top - w.top + 40}px`);
         anim(sky, 'reel', 1100);
+        setTimeout(() => sfx('reel'), 100); setTimeout(() => sfx('splash'), 420);
         s.parts.water.append(h('i', { class: 'fs-splash', style: { left: `${r.left - w.left + r.width / 2}px`, top: `${r.top - w.top}px` } }));
         setTimeout(() => { btn.remove(); s.parts.water.querySelector('.fs-splash')?.remove(); }, 1100);
         setTimeout(() => { if (!over) { anim(sky, 'got', 500); float(s, `+${kg} kg`, true, s.parts.pond); } }, 950);
       } else {
         btn.classList.remove('live'); btn.classList.add('flee'); btn.disabled = true;
         anim(sky, 'miss', 700);
+        setTimeout(() => sfx('flee'), 100);
         float(s, 'Cá thoát!', false, s.parts.pond);
       }
     } else if (mode === 'treasure') {
-      if (ok) for (let n = p.combo >= 3 ? 2 : 1; n > 0 && !over && !p.stunned; n--) dig(s);
+      if (ok) { setDigging(s, p.combo >= 3 ? 2 : 1); return 'dig'; }
     }
   }
-  const dist = (a, b) => Math.abs((a % GRID) - (b % GRID)) + Math.abs(Math.floor(a / GRID) - Math.floor(b / GRID));
-  function dig(s) {
+  // Săn kho báu: trả lời đúng → các ô cỏ sáng lên, chọn ô để đào (chuột, chạm hoặc phím 3×3).
+  function setDigging(s, n) {
     const p = s.p;
-    const free = [...Array(GRID * GRID).keys()].filter((x) => !p.dug.has(x));
-    if (!free.length) return;
-    // Máy dò: đôi khi chọn ô khớp với độ nóng của các ô đã đào, còn lại đào ngẫu nhiên.
-    const fits = free.filter((x) => [...p.dug.keys()].every((cell) => dist(cell, x) === dist(cell, p.treasure)));
-    const cell = p.dug.size && Math.random() < 0.3 && fits.length ? shuffle(fits, Math.random)[0] : shuffle(free, Math.random)[0];
-    const what = cell === p.treasure ? 'gold' : p.coinsAt.has(cell) ? 'coin' : p.trapsAt.has(cell) ? 'trap' : 'empty';
-    p.dug.set(cell, what);
+    p.digs = Math.min(n, GRID * GRID - p.dug.size);
+    s.el.classList.toggle('digging', p.digs > 0);
+    s.parts.cells.forEach((c, i) => { c.disabled = p.digs <= 0 || p.dug.has(i); });
+    if (p.digs > 0) s.askEl.replaceChildren(h('span', { class: 'ar-q dig' }, p.digs > 1 ? `Đào ${p.digs} ô` : 'Đào 1 ô'));
+    keys.label();
+  }
+  function dig(s, cell) {
+    const p = s.p;
+    if (over || paused || p.digs <= 0 || p.dug.has(cell)) return;
+    const bomb = p.bombs.has(cell);
+    p.dug.set(cell, bomb ? 'trap' : 'gold');
     const el = s.parts.cells[cell];
-    const heat = what === 'gold' ? 0 : Math.max(0, 3 - dist(cell, p.treasure));
-    el.className = `tr-cell dug ${what} h${heat}`;
-    el.replaceChildren(holeArt(), what === 'gold' ? chestArt(true) : what === 'coin' ? coinArt() : what === 'trap' ? bombArt() : h('i'));
-    if (what === 'gold') { float(s, 'Tìm thấy rương!'); end(s.k); return; }
-    if (what === 'coin') { p.coins++; float(s, '+1 xu'); }
-    if (what === 'trap') {
-      float(s, 'Bùm! Đứng yên 2 giây', false);
+    const near = near8(cell).filter((x) => p.bombs.has(x)).length;
+    el.className = `tr-cell dug ${bomb ? 'trap' : 'gold'}`;
+    el.replaceChildren(holeArt(), bomb ? bombArt() : coinArt(), !bomb && near ? h('b', { class: 'tr-n' }, String(near)) : null);
+    sfx(bomb ? 'bomb' : 'dig');
+    if (!bomb) setTimeout(() => sfx('coin'), 130);
+    update();
+    const line = LINES.find((l) => l.every((x) => p.dug.get(x) === 'gold'));
+    if (line) { setDigging(s, 0); line.forEach((x) => s.parts.cells[x].classList.add('line')); float(s, '3 ô thẳng hàng!'); end(s.k); return; }
+    if (bomb) {
+      setDigging(s, 0);
+      float(s, 'Bùm!', false);
       anim(s.el, 'hurt', 400);
-      p.lock = true; p.stunned = true;
-      s.el.classList.add('stun');
-      later(() => { s.el.classList.remove('stun'); p.stunned = false; ask(s); }, 2000);
+      if (turns) { next(s, 1000); return; }
+      p.stunned = true; s.el.classList.add('stun');
+      later(() => { s.el.classList.remove('stun'); p.stunned = false; next(s, 0); }, 2000);
+      return;
     }
+    setDigging(s, p.digs - 1);
+    if (p.digs <= 0) next(s, 450);
+  }
+  /** Máy chọn ô: ưu tiên ô nằm trên hàng còn thắng được và đã có nhiều vàng. */
+  function botCell(p) {
+    const free = [...Array(GRID * GRID).keys()].filter((x) => !p.dug.has(x));
+    const score = (c) => LINES.filter((l) => l.includes(c) && !l.some((x) => p.dug.get(x) === 'trap')).reduce((a, l) => a + 1 + 2 * l.filter((x) => p.dug.get(x) === 'gold').length, 0) + Math.random();
+    return free.sort((a, b) => score(b) - score(a))[0];
+  }
+
+  // Sau mỗi câu: chơi cùng lúc thì hỏi tiếp bên đó; chơi lần lượt thì chuyển lượt cho người kia.
+  function next(s, ms) {
+    if (!turns) { later(() => ask(s), ms); return; }
+    s.p.lock = true;
+    later(() => {
+      if (mode === 'fish' && P.every((p) => p.turns >= FISH_TURNS)) { end(P[0].kg === P[1].kg ? -1 : P[0].kg > P[1].kg ? 0 : 1); return; }
+      cur = 1 - cur;
+      setTurn();
+      overlay.replaceChildren(h('div', { class: 'ar-turn' }, avatar(P[cur].color, 'happy'), h('strong', {}, `Lượt của ${P[cur].name}`)));
+      overlay.classList.add('on');
+      sfx('turn');
+      later(() => { overlay.classList.remove('on'); overlay.replaceChildren(); ask(sides[cur]); }, 1000);
+    }, ms);
+  }
+  function setTurn() {
+    sides.forEach((x) => x.el.classList.toggle('idle', x.k !== cur));
+    if (mode === 'fish') { const n = Math.min(FISH_TURNS, P[cur].turns + 1); mid.textContent = `Lượt ${n}/${FISH_TURNS}`; onProgress?.((P[0].turns + P[1].turns) / (2 * FISH_TURNS), `${P[0].kg}–${P[1].kg} kg`); }
   }
 
   function update() {
@@ -389,18 +436,18 @@ export function arenaGame({ mode, cards, pool, onDone, onProgress, solo = false 
         s.parts.vs.textContent = `${me.fish} con · đối thủ ${op.kg} kg`;
         s.stat.textContent = `${me.kg} kg`;
       } else if (mode === 'treasure') {
-        s.parts.vs.textContent = `${me.coins} xu · đối thủ đã đào ${op.dug.size}/${GRID * GRID} ô`;
-        s.stat.textContent = `${me.dug.size}/${GRID * GRID} ô`;
+        s.parts.vs.textContent = `Đối thủ: ${gold(op)} ô vàng`;
+        s.stat.textContent = `${gold(me)} ô vàng`;
       }
     }
     if (mode === 'race') onProgress?.(Math.max(P[0].pos, P[1].pos) / RACE_GOAL, `${P[0].pos}–${P[1].pos}`);
     if (mode === 'battle') onProgress?.(1 - Math.min(P[0].hp, P[1].hp) / 100, `${P[0].hp}–${P[1].hp}`);
-    if (mode === 'treasure') onProgress?.(Math.max(P[0].dug.size, P[1].dug.size) / (GRID * GRID), '');
+    if (mode === 'treasure') onProgress?.(Math.max(gold(P[0]), gold(P[1])) / (GRID * GRID), `${gold(P[0])}–${gold(P[1])}`);
   }
 
   function tick() {
     clearInterval(timer);
-    if (mode !== 'fish' || !started) return;
+    if (mode !== 'fish' || !started || turns) return;
     timer = setInterval(() => {
       left -= 1;
       mid.textContent = `${left}s`;
@@ -429,28 +476,29 @@ export function arenaGame({ mode, cards, pool, onDone, onProgress, solo = false 
       h('strong', {}, title)));
     overlay.classList.add('on');
     confetti(overlay);
-    cue('done');
+    sfx('win');
     const [A, B] = [P[0].name, P[1].name];
     const lines = mode === 'race' ? [`${A} ${P[0].pos} – ${P[1].pos} ${B} (đích ${RACE_GOAL})`]
       : mode === 'battle' ? [`Máu còn: ${A} ${P[0].hp} – ${P[1].hp} ${B}`]
         : mode === 'fish' ? [`${A} ${P[0].kg} kg (${P[0].fish} con) – ${P[1].kg} kg (${P[1].fish} con) ${B}`]
-          : [`${A} đào ${P[0].dug.size} ô, ${P[0].coins} xu – ${B} đào ${P[1].dug.size} ô, ${P[1].coins} xu`];
+          : [`${A} ${gold(P[0])} ô vàng, đào ${P[0].dug.size} ô – ${B} ${gold(P[1])} ô vàng, đào ${P[1].dug.size} ô`];
     setTimeout(() => onDone({ mode, winner, lines, title }), 2200);
   }
 
-  // Máy (bên Đỏ khi chơi một mình): mỗi 2–4,5 giây trả lời một câu, đúng khoảng 3/4.
+  // Máy (bên Đỏ khi chơi một mình): mỗi 3–6 giây trả lời một câu, đúng khoảng 2/3.
   function botLoop() {
+    const s = sides[0], p = s.p;
+    if (p.digs > 0) { later(() => { if (!paused) dig(s, botCell(p)); botLoop(); }, 700); return; }
     later(() => {
-      const s = sides[0], p = s.p;
-      if (!paused && started && !p.lock) {
+      if (!paused && started && !p.lock && !p.stunned) {
         const btns = btnsOf(s);
         const good = btns.find((b) => b.textContent === p.q.right);
         const bad = btns.filter((b) => b !== good);
-        const pick = Math.random() < 0.74 || !bad.length ? good : bad[Math.floor(Math.random() * bad.length)];
+        const pick = Math.random() < 0.68 || !bad.length ? good : bad[Math.floor(Math.random() * bad.length)];
         if (pick) answer(s, pick.textContent, pick);
       }
       botLoop();
-    }, 2000 + Math.random() * 2500);
+    }, 3000 + Math.random() * 3000);
   }
 
   // Đếm ngược 3 – 2 – 1 rồi mới cho trả lời.
@@ -463,7 +511,7 @@ export function arenaGame({ mode, cards, pool, onDone, onProgress, solo = false 
       if (over) return;
       n.textContent = k > 0 ? String(k) : 'Bắt đầu!';
       n.classList.remove('pop'); void n.offsetWidth; n.classList.add('pop');
-      cue(k > 0 ? 'tap' : 'good');
+      sfx(k > 0 ? 'count' : 'go');
       if (k-- > 0) later(step, 700);
       else later(() => { overlay.classList.remove('on', 'count'); overlay.replaceChildren(); started = true; tick(); if (solo) botLoop(); }, 600);
     };
@@ -471,8 +519,7 @@ export function arenaGame({ mode, cards, pool, onDone, onProgress, solo = false 
   }
 
   mid.textContent = mode === 'fish' ? `${left}s` : ARENA_MODES.find((m) => m.id === mode)?.title || '';
-  sides.forEach(ask);
-  P.forEach((p) => { p.lock = false; });
+  if (turns) { setTurn(); ask(sides[0]); } else sides.forEach(ask);
   update();
   countdown();
 

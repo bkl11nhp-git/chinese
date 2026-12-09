@@ -266,17 +266,24 @@ Chọn **kiểu học** và **thời lượng** (10, 20, 30, 45 phút):
 
 ## 19. Đấu trường (`src/features/games/arena.js`)
 
-Vào từ thẻ "Đấu trường 2 người" ở mục Trò chơi (`#/arena`). Có 4 chế độ, mỗi chế độ có màn bắt đầu riêng gồm hình minh hoạ, luật chơi và lựa chọn **2 người** (chia đôi màn hình) hoặc **Đấu với máy** (bạn chơi toàn màn hình, máy chỉ là một thanh nhỏ phía trên). Trên điện thoại dọc, Câu cá và Săn kho báu mặc định đấu với máy vì chia đôi thì quá nhỏ. Máy trả lời mỗi 2 đến 4,5 giây và đúng khoảng 3/4 số câu. Trước khi chơi có đếm ngược 3‑2‑1. Khi kết thúc có màn thắng với nhân vật nhảy và pháo giấy.
+Vào từ thẻ "Đấu trường 2 người" ở mục Trò chơi (`#/arena`). Có 4 chế độ, mỗi chế độ có màn bắt đầu riêng gồm hình minh hoạ, luật chơi và lựa chọn **2 người** hoặc **Đấu với máy**. Trước khi chơi có đếm ngược 3‑2‑1. Khi kết thúc có màn thắng với nhân vật nhảy và pháo giấy. Đề bài luôn nằm trên khung trò chơi.
+
+**Cách chia màn hình:**
+- **2 người, chơi cùng lúc:** chia đôi màn hình.
+- **2 người, chơi lần lượt:** tự dùng cho Câu cá và Săn kho báu trên điện thoại dọc, vì chia đôi thì quá nhỏ. Mỗi lượt dùng cả màn hình, người kia thu thành thanh nhỏ. Đổi lượt có bảng "Lượt của Đỏ/Xanh".
+- **Đấu với máy:** bạn chơi toàn màn hình. Máy trả lời mỗi 3 đến 6 giây và đúng khoảng 2/3 số câu.
 
 | Chế độ | Luật |
 |---|---|
 | Đua tốc độ | Trả lời đúng tiến 1 bước, đúng liền 3 câu tiến 2 bước, sai lùi 1 bước. Ai về đích 12 bước trước thì thắng. |
 | Đại chiến | Mỗi bên có 100 máu. Trả lời đúng đánh đối thủ 10, 15 hoặc 20 máu tuỳ chuỗi đúng. Sai tự mất 5 máu. |
-| Câu cá | Chơi trong 90 giây. 4 con cá bơi trong hồ, mỗi con mang một đáp án. Bấm đúng con thì dây câu kéo cá lên bỏ vào xô, bấm sai thì cá bỏ chạy. Cỡ cá theo độ khó của từ: HSK 1–2 là 1 kg, HSK 3–4 là 2 kg, HSK 5–6 là 3 kg (không có cấp HSK thì tính theo số chữ). Đúng liền 3 câu được cộng thêm 0,5 kg. |
-| Săn kho báu | Bản đồ 3×3 có 1 rương, 2 túi xu và 1 bom. Trả lời đúng đào 1 ô, đúng liền 3 câu đào 2 ô. Ô càng đỏ càng gần rương. Đào trúng bom phải đứng yên 2 giây. |
+| Câu cá | 4 con cá bơi trong hồ, mỗi con mang một đáp án. Bấm đúng con thì dây câu kéo cá lên bỏ vào xô, bấm sai thì cá bỏ chạy. Cỡ cá theo độ khó của từ: HSK 1–2 là 1 kg, HSK 3–4 là 2 kg, HSK 5–6 là 3 kg (không có cấp HSK thì tính theo số chữ). Đúng liền 3 câu được thêm 0,5 kg. Chơi cùng lúc thì trong 90 giây, chơi lần lượt thì mỗi người 8 lượt. |
+| Săn kho báu | Mỗi người có bãi 3×3, giấu 2 bom, các ô còn lại là vàng. Trả lời đúng được tự chọn 1 ô để đào (đúng liền 3 câu được 2 ô), bằng chạm, chuột hoặc phím 3×3: Đỏ Q W E / A S D / Z X C, Xanh U I O / J K L / M , . Số trên ô vàng là số bom ở các ô sát bên. Có 3 ô vàng thẳng hàng (ngang, dọc, chéo) thì thắng. Trúng bom thì ô đó hỏng; khi chơi cùng lúc còn phải đứng yên 2 giây. |
 
-Câu hỏi luân phiên 3 dạng: nghĩa → chữ Hán, pinyin → chữ Hán, chữ Hán → nghĩa. Từ chỉ là chú thích ngữ pháp hoặc có nhiều cách đọc thì bị bỏ qua.
+Câu hỏi luân phiên 3 dạng: nghĩa → chữ Hán, pinyin → chữ Hán, chữ Hán → nghĩa. Trên máy tính, Đỏ bấm Q W A S, Xanh bấm I O K L; chữ phím hiện ngay trên ô đáp án hoặc trên con cá.
 
-Trên máy tính, mỗi người dùng một nửa bàn phím: Đỏ bấm Q W A S, Xanh bấm I O K L. Chữ phím hiện ngay trên ô đáp án (hoặc trên con cá).
+**Âm thanh trò chơi** (`src/ui/sfx.js`): các âm được tổng hợp bằng Web Audio, gồm đếm ngược, đúng, sai, chạy, tăng tốc, vấp, đấm, quay cần, nước bắn, cá chạy, đào đất, xu, bom, đổi lượt và chiến thắng. Nút loa trên thanh trên cùng của mọi trò chơi dùng để bật hoặc tắt (cài đặt `game_sound`). Khi tắt thì cả âm báo đúng/sai của các trò khác cũng im.
+
+**Trò đã ẩn khỏi danh sách** vì đã có trong Luyện tập: Ghép chữ Hán (kỹ năng Cấu tạo chữ), Nghe chọn chữ (Nghe), Sắp xếp câu (Ghép câu). Đường dẫn cũ vẫn chạy.
 
 Thẻ Pinyin đã gộp vào kỹ năng "Pinyin và thanh điệu", nên Luyện tập còn 12 kỹ năng.
