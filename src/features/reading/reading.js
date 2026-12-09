@@ -514,7 +514,7 @@ export async function renderReader(root, ctx, { params }) {
     const reveal = h('div', { class: 'quiz-reveal' }, h('div', { class: 's-pinyin' }, st.pinyin || ''), h('div', { class: 's-meaning' }, st.meaning || ''));
     if (!st.meaning || pool.length < 3) {
       reveal.classList.add('hidden');
-      const showBtn = h('button', { class: 'btn tinted', type: 'button', onclick: () => { reveal.classList.remove('hidden'); showBtn.remove(); setCurrent(st.idx); } }, 'Xem pinyin & nghĩa');
+      const showBtn = h('button', { class: 'btn tinted', type: 'button', onclick: () => { reveal.classList.remove('hidden'); showBtn.remove(); setCurrent(st.idx); } }, 'Xem pinyin và nghĩa');
       return h('div', { class: 'quiz-box' }, showBtn, reveal);
     }
     const seed = hashStr(st.hanzi);

@@ -218,7 +218,7 @@ function strokesTab(body) {
     showDialog(dlg);
   };
   body.append(
-    h('div', { class: 'section-title' }, `Nét cơ bản & nét ghép · ${STROKES.length}`),
+    h('div', { class: 'section-title' }, `Nét cơ bản và nét ghép · ${STROKES.length}`),
     h('div', { class: 'stroke-grid' }, STROKES.map(([s, zh, py, vi, ex]) => h('button', { class: 'stroke-card', type: 'button', onclick: () => openChar(`${vi} · ${zh}`, ex) },
       h('span', { class: 'sc-glyph han', lang: 'zh-CN' }, s),
       h('strong', {}, vi),

@@ -153,7 +153,7 @@ export async function renderLesson(root, ctx, { params }) {
     h('div', { class: 'group' },
       stepRow({ iconName: 'cards', title: allLearned ? 'Học từ mới · Xem lại' : 'Học từ mới', meta: allLearned ? `Đã học ${st.total} từ · ôn lại cả bài` : `${st.learned}/${st.total} từ đã học`, done: allLearned, onclick: startLearning }),
       picCount >= 4 ? skillRow('picture', 'image', 'Học với hình ảnh', `${picCount} từ có hình`) : null,
-      stepRow({ iconName: 'pencil', title: 'Luyện nhớ & viết', meta: st.recall_best != null ? `Nhớ đúng ${Math.round(st.recall_best * 100)}% · xem nét, viết theo mẫu, tự viết, nghe viết` : 'Xem thứ tự nét, viết theo mẫu, ẩn mẫu tự viết, nghe rồi viết', done: st.recall_best != null && st.recall_best >= 0.7, href: `#/recall/${encodeURIComponent(lesson.id)}` }),
+      stepRow({ iconName: 'pencil', title: 'Luyện nhớ và viết', meta: st.recall_best != null ? `Nhớ đúng ${Math.round(st.recall_best * 100)}% · xem nét, viết theo mẫu, tự viết, nghe viết` : 'Xem thứ tự nét, viết theo mẫu, ẩn mẫu tự viết, nghe rồi viết', done: st.recall_best != null && st.recall_best >= 0.7, href: `#/recall/${encodeURIComponent(lesson.id)}` }),
       textCount
         ? stepRow({ iconName: 'lessons', title: 'Bài khóa', meta: `${textCount} câu · bấm từ để tra, nghe từng câu${readProg?.finished ? ' · đã đọc xong' : ''}`, done: !!readProg?.finished, href: `#/read/${encodeURIComponent(`lesson:${lesson.id}`)}` })
         : stepRow({ iconName: 'lessons', title: 'Bài khóa', meta: 'Bài này chưa có bài khóa', href: `#/lesson/${encodeURIComponent(lesson.id)}` }),
@@ -182,7 +182,7 @@ export async function renderLesson(root, ctx, { params }) {
         h('button', { class: 'btn tinted icon-only', type: 'button', 'aria-label': `Nghe ${c.hanzi}`, onclick: () => speak(c.hanzi, rate) }, icon('speaker'))));
     })) : h('p', { class: 'muted' }, 'Bài này chưa có từ vựng.'),
 
-    lesson.grammar_points?.length ? [h('div', { class: 'section-title', id: 'grammar' }, 'Ngữ pháp & ghi chú'),
+    lesson.grammar_points?.length ? [h('div', { class: 'section-title', id: 'grammar' }, 'Ngữ pháp và ghi chú'),
       h('div', { class: 'group' }, lesson.grammar_points.map((g, gi) => h('div', { class: ['gp', gpDone.has(g.id) ? 'gp-done' : ''] },
         h('div', { class: 'row between nowrap' },
           h('h3', { style: { margin: 0 } }, `${gi + 1}. ${g.title || ''}`),

@@ -7,6 +7,7 @@ import { speak } from '../../ui/speech.js';
 import { shuffle } from '../../core/exercises.js';
 import { cue, flashText, bump } from '../../ui/feedback.js';
 import { parseIds, leaves } from '../../core/decomp.js';
+import { duelKeys } from './arena.js';
 
 /** Sao 0–3 theo tỉ lệ đúng (và thời gian nếu có). */
 export function starsFor(ratio) { return ratio >= 0.9 ? 3 : ratio >= 0.7 ? 2 : ratio >= 0.4 ? 1 : 0; }
@@ -174,9 +175,10 @@ export function duelGame({ cards, pool, onDone, onProgress, rounds = 10 }) {
   });
   const mid = h('div', { class: 'du-mid' });
   mount(root, sides[0].el, mid, sides[1].el);
+  const keys = duelKeys((k) => [...sides[k].opts.children], 2);
   function next() {
     onProgress?.(i / qs.length, `${Math.min(i + 1, qs.length)}/${qs.length}`);
-    if (i >= qs.length) { onDone({ scores: P.map((p) => p.score), total: qs.length }); return; }
+    if (i >= qs.length) { keys.off(); onDone({ scores: P.map((p) => p.score), total: qs.length }); return; }
     locked = false;
     const c = qs[i];
     const kind = ['meaning', 'pinyin', 'listen'][i % 3];
@@ -189,6 +191,7 @@ export function duelGame({ cards, pool, onDone, onProgress, rounds = 10 }) {
         : h('span', { class: kind === 'pinyin' ? 'py' : '' }, kind === 'pinyin' ? c.pinyin : c.meaning));
       s.opts.replaceChildren(...opts.map((o) => h('button', { class: 'du-opt han', type: 'button', onclick: (e) => answer(s, o, e.currentTarget) }, clean(o.hanzi))));
     }
+    keys.label();
   }
   function answer(s, o, btn) {
     if (locked || btn.disabled) return;
@@ -211,7 +214,7 @@ export function duelGame({ cards, pool, onDone, onProgress, rounds = 10 }) {
     }
   }
   next();
-  return { el: root, destroy() {} };
+  return { el: root, destroy() { keys.off(); } };
 }
 
 // ---------------------------------------------------------------- Lật thẻ ghi nhớ

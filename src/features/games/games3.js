@@ -7,6 +7,7 @@ import { shuffle } from '../../core/exercises.js';
 import { cue, flashText, bump } from '../../ui/feedback.js';
 import { describeChar } from '../../core/decomp.js';
 import { normPinyin, normQuery } from '../../core/ime.js';
+import { duelKeys } from './arena.js';
 
 const clean = (s) => String(s || '').replace(/（.*?）|\(.*?\)/g, '').trim();
 const HAN = /^[㐀-鿿]+$/;
@@ -306,13 +307,14 @@ export function secretGame({ cards, pool, decomp, onResult, onDone, onProgress, 
   });
   const mid = h('div', { class: 'du-mid' });
   mount(root, sides[0].el, mid, sides[1].el);
+  const keys = duelKeys((k) => [...sides[k].opts.children], 3);
   let hints = [];
 
   const radOf = (c) => decomp?.[[...clean(c.hanzi)][0]]?.r || null;
   function next() {
     clearInterval(tick);
     onProgress?.(i / qs.length, `${Math.min(i + 1, qs.length)}/${qs.length}`);
-    if (i >= qs.length) { playing = false; stopSpeak(); onDone({ scores: P.map((p) => p.score), total: qs.length }); return; }
+    if (i >= qs.length) { playing = false; keys.off(); stopSpeak(); onDone({ scores: P.map((p) => p.score), total: qs.length }); return; }
     locked = false; level = 0;
     const c = qs[i];
     hints = secretHints(c, decomp);
@@ -331,6 +333,7 @@ export function secretGame({ cards, pool, decomp, onResult, onDone, onProgress, 
       s.opts.replaceChildren(...opts.map((o) => h('button', { class: 'du-opt han', type: 'button', onclick: (e) => answer(s, o, e.currentTarget) }, clean(o.hanzi))));
     }
     sides.forEach((x) => { x.scoreEl.textContent = String(x.p.score); });
+    keys.label();
     paintHints();
     runHints();
   }
@@ -384,7 +387,7 @@ export function secretGame({ cards, pool, decomp, onResult, onDone, onProgress, 
   next();
   return {
     el: root,
-    destroy() { playing = false; clearInterval(tick); },
+    destroy() { playing = false; clearInterval(tick); keys.off(); },
     active: () => playing,
     pause() { if (!playing || paused) return; paused = true; clearInterval(tick); stopSpeak(); },
     resume() { if (!paused) return; paused = false; if (!locked) runHints(); },

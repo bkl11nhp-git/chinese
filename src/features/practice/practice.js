@@ -173,7 +173,7 @@ export async function renderHub(root, ctx, { query = {}, name } = {}) {
         st ? h('span', { class: 'sk-score' }, `${Math.round(st.best * 100)}%`) : icon('chevron'));
     })) : null,
 
-    tab === 'games' ? h('div', { class: 'game-grid' }, GAMES.map((g) => h('a', { class: ['game-card', `tone-${GAME_TONES[g.id]}`], href: `#/game/${g.id}` },
+    tab === 'games' ? h('div', { class: 'game-grid' }, GAMES.filter((g) => !g.arena).map((g) => h('a', { class: ['game-card', `tone-${GAME_TONES[g.id]}`], href: g.href || `#/game/${g.id}` },
       h('span', { class: 'gc-ic' }, icon(GAME_ICONS[g.id] || 'game')),
       h('strong', {}, g.title),
       h('span', { class: 'sk-desc' }, g.desc),
@@ -185,7 +185,8 @@ export async function renderHub(root, ctx, { query = {}, name } = {}) {
 export async function renderSkill(root, ctx, { params, query = {} }) {
   const data = await ctx.loadAll();
   const s = ctx.settings;
-  const skill = SKILLS.find((k) => k.id === params.skill);
+  // 'typing' đã gộp vào 'tones' (Pinyin và thanh điệu): link cũ vẫn mở được.
+  const skill = SKILLS.find((k) => k.id === (params.skill === 'typing' ? 'tones' : params.skill));
   if (!skill) { mount(root, h('p', {}, 'Không có kỹ năng này.')); return; }
   const scope = query.scope || s.practice_scope || 'upto';
   const recent = await recentInfo(ctx, data);

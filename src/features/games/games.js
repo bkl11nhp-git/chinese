@@ -15,9 +15,14 @@ export const GAMES = [
   { id: 'compose', title: 'Ghép chữ Hán', desc: 'Kéo thả bộ thủ, thành phần thành chữ.' },
   { id: 'listen', title: 'Nghe chọn chữ', desc: 'Nghe phát âm, chọn chữ Hán đúng.' },
   { id: 'build', title: 'Sắp xếp câu', desc: 'Sắp các từ thành câu đúng ngữ pháp.' },
-  { id: 'duel', title: 'Đấu trường 2 người', desc: 'Chia đôi màn hình, ai đúng trước được điểm.' },
+  { id: 'duel', title: 'Đấu trường 2 người', desc: 'Chia đôi màn hình, ai đúng trước được điểm.', href: '#/arena' },
   { id: 'chain', title: 'Đấu nối từ', desc: 'Nối từ tiếng Trung, không được bí từ trước đối thủ.' },
   { id: 'secret', title: 'Truy tìm từ bí mật', desc: 'Giải mã gợi ý, tìm từ nhanh hơn đối thủ.' },
+  // Chế độ của khu Đấu trường (#/arena): không hiện ở lưới trò chơi.
+  { id: 'arena-race', title: 'Đua tốc độ', desc: 'Ai về đích trước?', arena: true },
+  { id: 'arena-battle', title: 'Đại chiến', desc: 'Đánh bại đối thủ.', arena: true },
+  { id: 'arena-fish', title: 'Câu cá', desc: 'Ai thu hoạch nhiều hơn?', arena: true },
+  { id: 'arena-treasure', title: 'Săn kho báu', desc: 'Ai tìm được trước?', arena: true },
 ];
 
 /**

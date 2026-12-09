@@ -23,7 +23,7 @@ describe('nhật ký: tự tổng hợp một ngày', () => {
     expect(s.newWords).toEqual([{ hanzi: '我', pinyin: 'wǒ', meaning: 'tôi' }, { hanzi: '你', pinyin: 'nǐ', meaning: 'bạn' }]);
   });
   it('kỹ năng theo nhóm, từ cần lưu ý là từ lần cuối còn sai', () => {
-    expect(s.skills.map((x) => [x.label, x.correct, x.total])).toEqual([['Từ vựng & thanh điệu', 1, 2], ['Ôn thẻ', 1, 2]]);
+    expect(s.skills.map((x) => [x.label, x.correct, x.total])).toEqual([['Từ vựng và thanh điệu', 1, 2], ['Ôn thẻ', 1, 2]]);
     // nội dung: từ nào luyện, đúng hay sai (他 sai rồi làm lại đúng → đúng, sai 1 lần)
     expect(s.skills[0].words.map((w) => [w.hanzi, w.ok])).toEqual([['你', false], ['我', true]]);
     expect(s.skills[1].words).toEqual([{ hanzi: '他', pinyin: 'tā', meaning: 'anh ấy', ok: true, wrong: 1 }]);

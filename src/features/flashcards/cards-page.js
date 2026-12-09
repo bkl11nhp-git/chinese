@@ -117,7 +117,7 @@ export async function render(root, ctx, { query }) {
         h('span', { class: ['badge', s === 'mastered' ? 'done' : s === 'learning' ? 'doing' : 'new'] }, STATUS[s].label),
         dots(strength(st)),
         st ? h('span', { class: 'muted small' }, st.due_at <= now ? 'đến hạn ôn' : `ôn sau ${Math.ceil((st.due_at - now) / 86400000)} ngày`) : null),
-      h('details', { class: 'stroke-details' }, h('summary', {}, icon('pencil'), 'Thứ tự nét & cấu tạo chữ'), h('div', { class: 'sd-body' })),
+      h('details', { class: 'stroke-details' }, h('summary', {}, icon('pencil'), 'Thứ tự nét và cấu tạo chữ'), h('div', { class: 'sd-body' })),
       markRow(c),
       h('div', { class: 'row nowrap', style: { marginTop: '14px' } },
         lessonRef ? h('a', { class: 'btn', style: { flex: 1 }, href: `#/lesson/${encodeURIComponent(lessonRef.id)}`, onclick: () => dlg.close() }, icon('lessons'), `Bài ${lessonRef.unit}`) : null,

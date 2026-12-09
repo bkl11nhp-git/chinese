@@ -57,6 +57,9 @@ const PATHS = {
   books: '<path d="M4 20V5h4v15M8 20V7h4v13"/><path d="m13 7.5 3.8-1 3.2 12.5-3.8 1z"/><path d="M3 20.5h18"/>',
   flag: '<path d="M5 21V4"/><path d="M5 4.5c4-2 6 2 10 0s4 0 4 0v8s-1-2-4 0-6-2-10 0"/>',
   thumb: '<path d="M7 11v9H4v-9z"/><path d="M7 11l4-7c1.5 0 2.5 1 2.2 2.5L12.5 10H18a2 2 0 0 1 2 2.3l-1.2 6A2 2 0 0 1 16.8 20H7"/>',
+  fish: '<path d="M2.5 12c3.2-4.6 9.3-5.4 13.3 0-4 5.4-10.1 4.6-13.3 0Z"/><path d="m15.8 12 5.7-3.8v7.6z"/><circle cx="7" cy="11" r="1" fill="currentColor" stroke="none"/><path d="M10.5 9.2c.8 1.7.8 3.9 0 5.6"/>',
+  chest: '<path d="M3.5 11a4.5 4.5 0 0 1 4.5-4.5h8a4.5 4.5 0 0 1 4.5 4.5v8.5h-17z"/><path d="M3.5 12h17"/><path d="M10.3 10.5h3.4v3.7h-3.4z"/><path d="M7.5 6.7v12.8M16.5 6.7v12.8"/>',
+  swords: '<path d="m4 4 10 10M12.4 16.4l4-4M15.4 15.4l3.8 3.8"/><path d="M20 4 10 14M11.6 16.4l-4-4M8.6 15.4l-3.8 3.8"/><path d="M4 4h3M4 4v3M20 4h-3M20 4v3"/>',
   // Từ điển: sách có chữ 字 trên bìa + kính lúp ở góc
   dict: '<path d="M16.5 12V5a2 2 0 0 0-2-2H5.5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h7"/><path d="M10.2 5.6v1.3"/><path d="M6.9 8.9V7.5h6.6v1.4"/><path d="M8.1 10.2h4.2l-2.1 1.7v4l-1.1.7"/><path d="M6.8 13.1h6.8"/><circle cx="17.6" cy="17.4" r="3.2"/><path d="m19.9 19.7 2 2"/>',
   search: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',

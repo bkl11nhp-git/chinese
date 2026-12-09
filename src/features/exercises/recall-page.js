@@ -61,7 +61,7 @@ export async function render(root, ctx, { params }) {
     shell.setProgress(0, '');
     shell.main.replaceChildren(h('div', { class: 'result recall-start' },
       badgeIcon('pencil'),
-      h('div', { class: 'q-type' }, `Luyện nhớ & viết · Bài ${lesson.unit ?? ''}`),
+      h('div', { class: 'q-type' }, `Luyện nhớ và viết · Bài ${lesson.unit ?? ''}`),
       h('h1', { class: 'han' }, lesson.title),
       modeRow,
       h('div', { class: 'group recall-meta' },

@@ -45,7 +45,7 @@ import * as settings from './features/settings/settings.js';
 const NAV = [
   { name: 'today', label: 'Hôm nay', icon: 'today', match: ['today', 'session'] },
   { name: 'lessons', label: 'Bài học', icon: 'lessons', match: ['lessons', 'lesson', 'exercise', 'test', 'recall', 'readings', 'read', 'basics'] },
-  { name: 'practice', label: 'Luyện tập', icon: 'target', match: ['practice', 'games', 'game'] },
+  { name: 'practice', label: 'Luyện tập', icon: 'target', match: ['practice', 'games', 'game', 'arena'] },
   { name: 'cards', label: 'Thẻ', icon: 'cards', match: ['cards'] },
   { name: 'stats', label: 'Thống kê', icon: 'stats', match: ['stats', 'journal'] },
 ];
@@ -66,6 +66,7 @@ const routes = [
   { path: 'practice/:skill', render: practice.renderSkill },
   { path: 'games', render: practice.renderHub },
   { path: 'game/:name', render: games.renderGame },
+  { path: 'arena', render: games.renderArena },
   { path: 'stats', render: stats.render },
   { path: 'journal', render: journal.render },
   { path: 'journal/:date', render: journal.render },

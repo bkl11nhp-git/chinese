@@ -8,7 +8,7 @@ import { scoreRing } from '../exercises/result-view.js';
 
 const MEM_SKILLS = [
   ['Nhận mặt chữ (thẻ)', ['review', 'new', 'relearn'], 'cards', '#/session'],
-  ['Từ vựng & thanh điệu', ['practice-vocab', 'practice-tones', 'practice-typing', 'practice'], 'tone', '#/practice/vocab'],
+  ['Từ vựng và thanh điệu', ['practice-vocab', 'practice-tones', 'practice-typing', 'practice'], 'tone', '#/practice/vocab'],
   ['Học với hình ảnh', ['practice-picture'], 'image', '#/practice/picture'],
   ['Tập viết theo mẫu', ['recall-copy'], 'pencil', '@recall'],
   ['Tự viết từ nghĩa', ['recall-write'], 'pencil', '#/practice/write'],
@@ -18,11 +18,11 @@ const MEM_SKILLS = [
   ['Cấu tạo chữ', ['recall-compose', 'practice-parts'], 'radical', '#/practice/parts'],
   ['Nghe hiểu', ['practice-listen'], 'headphones', '#/practice/listen'],
   ['Nói', ['practice-speak'], 'mic', '#/practice/speak'],
-  ['Đọc hiểu & ghép câu', ['practice-reading', 'practice-sentence'], 'eye', '#/practice/reading'],
+  ['Đọc hiểu và ghép câu', ['practice-reading', 'practice-sentence'], 'eye', '#/practice/reading'],
   ['Hỏi đáp', ['qa'], 'chat', '#/practice/qa'],
   ['Luyện dịch', ['practice-translate'], 'grid', '#/practice/translate'],
-  ['Đặt câu & viết câu', ['recall-sentence', 'practice-compose'], 'lessons', '#/practice/compose'],
-  ['Bài tập & kiểm tra', ['exercise', 'test'], 'clipboard', '@exercise'],
+  ['Đặt câu và viết câu', ['recall-sentence', 'practice-compose'], 'lessons', '#/practice/compose'],
+  ['Bài tập và kiểm tra', ['exercise', 'test'], 'clipboard', '@exercise'],
   ['Trò chơi', ['game'], 'game', '#/games'],
 ];
 const WD = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];

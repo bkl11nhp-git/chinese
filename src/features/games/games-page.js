@@ -7,6 +7,7 @@ import { cue } from '../../ui/feedback.js';
 import { GAMES, gameCards, matchGame, raceGame, buildGame, listenGame, chineseVoice } from './games.js';
 import { quickGame, composeGame, duelGame, memoryGame, starsFor } from './games2.js';
 import { chainGame, secretGame } from './games3.js';
+import { ARENA_MODES, arenaGame } from './arena.js';
 import { loadDecomp } from '../../ui/char-anatomy.js';
 import { freshOrder, markSeen } from '../../core/variety.js';
 
@@ -23,11 +24,34 @@ export async function renderList(root, ctx) {
     h('div', { class: 'large-title' }, h('h1', {}, 'Trò chơi')),
     h('p', { class: 'muted' }, 'Mỗi trò dưới 2 phút. Dùng từ đã học; kết quả chỉ ảnh hưởng nhẹ tới lịch ôn.'),
     h('div', { class: 'grid', style: { gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))' } },
-      GAMES.map((g) => h('a', { class: 'card px-box', href: `#/game/${g.id}`, style: { textDecoration: 'none', color: 'var(--ink)' } },
+      GAMES.filter((g) => !g.arena).map((g) => h('a', { class: 'card px-box', href: g.href || `#/game/${g.id}`, style: { textDecoration: 'none', color: 'var(--ink)' } },
         h('div', { style: { width: '28px', height: '28px', marginBottom: '8px' } }, icon({ match: 'link', race: 'bolt', build: 'puzzle', listen: 'headphones', chain: 'link', secret: 'search' }[g.id] || 'game')),
         h('h2', { style: { marginBottom: '4px' } }, g.title),
         h('p', { class: 'muted small', style: { margin: 0 } }, g.desc),
         best[g.id] ? h('p', { class: 'small', style: { margin: '8px 0 0', fontWeight: 600 } }, best[g.id]) : null))));
+}
+
+/** #/arena: khu Đấu trường – các chế độ 2 người trên một máy. */
+export async function renderArena(root, ctx) {
+  const s = ctx.settings;
+  const played = s.arena_played || {};
+  const MORE = [
+    { id: 'duel', title: 'Đối đầu nhanh', sub: 'Cùng câu hỏi, ai bấm đúng trước?', icon: 'target', tone: 'navy', meta: s.duel_played ? `${s.duel_played} trận · ${s.duel_last}` : '' },
+    { id: 'chain', title: 'Đấu nối từ', sub: 'Không được bí từ trước đối thủ.', icon: 'link', tone: 'gold', meta: s.best_chain ? `Chuỗi dài nhất ${s.best_chain} từ` : '' },
+    { id: 'secret', title: 'Truy tìm từ bí mật', sub: 'Giải mã gợi ý nhanh hơn đối thủ.', icon: 'search', tone: 'rose', meta: s.secret_played ? `${s.secret_played} trận` : '' },
+  ];
+  const card = (m, href, meta, big = false) => h('a', { class: ['arena-card', `tone-${m.tone}`, big ? 'big' : ''], href },
+    h('span', { class: 'ac-ic' }, icon(m.icon)),
+    h('strong', {}, m.title),
+    h('span', { class: 'ac-sub' }, m.sub),
+    h('span', { class: 'gc-foot' }, h('span', { class: 'badge' }, meta || 'Chưa chơi'), h('span', { class: 'gc-play' }, icon('play'))));
+  mount(root,
+    h('div', { class: 'arena-head' },
+      h('a', { class: 'icon-btn', href: '#/games', 'aria-label': 'Trò chơi' }, icon('back')),
+      h('div', {}, h('h1', {}, 'Đấu trường tiếng Trung'), h('p', {}, 'Thử thách bạn bè – ai giỏi hơn?'))),
+    h('div', { class: 'arena-grid' }, ARENA_MODES.map((m) => card(m, `#/game/arena-${m.id}`, played[m.id] ? `${played[m.id]} trận` : '', true))),
+    h('div', { class: 'section-title' }, 'Thêm chế độ'),
+    h('div', { class: 'arena-grid' }, MORE.map((m) => card(m, `#/game/${m.id}`, m.meta))));
 }
 
 export async function renderGame(root, ctx, { params }) {
@@ -45,7 +69,7 @@ export async function renderGame(root, ctx, { params }) {
   const loadSaved = () => { try { const x = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); return x && Date.now() - x.at < 3 * 86_400_000 ? x.state : null; } catch { return null; } };
   const clearSaved = () => { try { localStorage.removeItem(SAVE_KEY); } catch { /* bỏ qua */ } };
   const saveState = () => { const st = current?.snapshot?.(); if (!st) return clearSaved(); try { localStorage.setItem(SAVE_KEY, JSON.stringify({ at: Date.now(), state: st })); } catch { /* bỏ qua */ } };
-  const leave = () => ctx.navigate(returnTarget('games'));
+  const leave = () => ctx.navigate(returnTarget(game.arena ? 'arena' : 'games'));
   let pauseEl = null;
   const onClose = () => {
     if (!current?.active?.()) return leave();
@@ -85,7 +109,7 @@ export async function renderGame(root, ctx, { params }) {
       h('h1', {}, title), lines.map((l) => h('p', {}, l)),
       stars != null && best > stars ? h('p', { class: 'muted small' }, `Tốt nhất: ${'★'.repeat(best)}`) : null));
     shell.setFooter(h('div', { class: 'row nowrap' },
-      h('button', { class: 'btn big', type: 'button', style: { flex: 1 }, onclick: () => ctx.navigate('games') }, 'Trò khác'),
+      h('button', { class: 'btn big', type: 'button', style: { flex: 1 }, onclick: () => ctx.navigate(game.arena ? 'arena' : 'games') }, 'Trò khác'),
       h('button', { class: 'btn primary big', type: 'button', style: { flex: 1 }, onclick: again }, 'Chơi lại')));
   };
 
@@ -206,6 +230,19 @@ export async function renderGame(root, ctx, { params }) {
         await ctx.refreshSettings();
         resultView(a === b ? 'Hòa!' : a > b ? 'Đỏ thắng!' : 'Xanh thắng!', [`Đỏ ${a} – ${b} Xanh`]);
       } })), (st) => `Từ ${st.i + 1}/${st.ids.length} · Đỏ ${st.scores[0]} – ${st.scores[1]} Xanh`);
+  }
+  else if (game.id.startsWith('arena-')) {
+    const mode = game.id.slice(6);
+    document.body.classList.add('duel-mode');
+    current = arenaGame({ mode, onProgress, cards: gameCards(data, 60), pool: data.cards,
+      onDone: async (r) => {
+        document.body.classList.remove('duel-mode');
+        const played = { ...(ctx.settings.arena_played || {}) };
+        played[mode] = (played[mode] || 0) + 1;
+        await ctx.repo.saveSettings({ arena_played: played });
+        await ctx.refreshSettings();
+        resultView(r.winner < 0 ? 'Hòa!' : r.winner === 0 ? 'Đỏ thắng!' : 'Xanh thắng!', r.lines);
+      } });
   }
   if (current) stage.append(current.el);
   return () => { if (current?.active?.()) saveState(); pauseEl?.remove(); document.body.classList.remove('duel-mode'); current?.destroy?.(); shell.destroy(); return tracker.stop(); };

@@ -15,7 +15,7 @@ export const MINUTES = [10, 20, 30, 45];
 export const SKILL_MIN = { picture: 4, qa: 3, listen: 3, speak: 4, reading: 3, vocab: 3, tones: 3, typing: 3, sentence: 4, write: 6, translate: 8, compose: 7, parts: 3 };
 const TRACK_SKILLS = {
   talk: ['picture', 'listen', 'speak', 'qa', 'tones', 'reading', 'vocab'],
-  write: ['reading', 'write', 'translate', 'parts', 'sentence', 'compose', 'typing'],
+  write: ['reading', 'write', 'translate', 'parts', 'sentence', 'compose'],
 };
 /** Lượt ghi trong review_events tính cho từng kỹ năng. */
 const ACTS = { qa: ['qa'], write: ['recall-write', 'recall-pinyin', 'recall-listen'], compose: ['practice-compose', 'recall-sentence'], parts: ['practice-parts', 'recall-compose'] };
@@ -49,7 +49,7 @@ export function lessonSteps(lesson, st, p, { readFinished = false, threshold = 0
   const lines = (lesson.texts || []).reduce((n, t) => n + (t.lines?.length || 0), 0);
   if (words > 0) add('words', `Học ${words} từ mới`, 'cards', Math.max(2, Math.round((words * WORD_SEC) / 60)), `#/session?lesson=${id}`, { words, learned: st.learned });
   if (pictures >= 4 && p?.picture_best == null) add('picture', 'Học với hình ảnh', 'image', SKILL_MIN.picture, skillHref('picture'));
-  if (st.total > 0 && st.recall_best == null) add('recall', 'Luyện nhớ & viết', 'pencil', 8, `#/recall/${id}`);
+  if (st.total > 0 && st.recall_best == null) add('recall', 'Luyện nhớ và viết', 'pencil', 8, `#/recall/${id}`);
   if (lines && !readFinished) add('read', 'Bài khóa', 'lessons', Math.max(3, Math.round(lines * 0.35)), `#/read/${encodeURIComponent(`lesson:${lesson.id}`)}`);
   if (st.total > 0 && p?.qa_best == null) add('qa', 'Hỏi đáp', 'chat', SKILL_MIN.qa, skillHref('qa'));
   if (sentences >= 2 && p?.translate_best == null) add('translate', 'Luyện dịch', 'grid', SKILL_MIN.translate, skillHref('translate'));

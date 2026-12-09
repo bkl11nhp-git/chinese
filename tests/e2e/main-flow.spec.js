@@ -15,7 +15,7 @@ test('tự nạp nội dung → học bài 1 → tiến độ giữ sau khi tả
   await page.screenshot({ path: `${SHOTS}/02-lessons.png` });
 
   await page.goto('/#/lesson/L01');
-  await expect(page.getByText('Ngữ pháp & ghi chú')).toBeVisible();
+  await expect(page.getByText('Ngữ pháp và ghi chú')).toBeVisible();
   await page.screenshot({ path: `${SHOTS}/03-lesson.png`, fullPage: true });
 
   // Học hết từ mới của bài 1

@@ -12,8 +12,7 @@ export const SKILLS = [
   { id: 'speak', label: 'Nói', desc: 'Đọc to từ và câu, máy nghe và chấm', icon: 'mic', tone: 'red' },
   { id: 'reading', label: 'Đọc hiểu', desc: 'Đọc câu trong bài khóa, chọn nghĩa', icon: 'eye', tone: 'green' },
   { id: 'vocab', label: 'Từ vựng', desc: 'Chữ ↔ nghĩa, ghép cặp', icon: 'cards', tone: 'orange' },
-  { id: 'tones', label: 'Thanh điệu', desc: 'Chọn pinyin có dấu thanh đúng', icon: 'tone', tone: 'purple' },
-  { id: 'typing', label: 'Gõ pinyin', desc: 'Nhìn chữ, gõ cách đọc', icon: 'keyboard', tone: 'navy' },
+  { id: 'tones', label: 'Pinyin và thanh điệu', desc: 'Chọn dấu thanh đúng, gõ cách đọc', icon: 'tone', tone: 'purple' },
   { id: 'sentence', label: 'Ghép câu', desc: 'Sắp xếp từ thành câu đúng ngữ pháp', icon: 'blocks', tone: 'teal' },
   { id: 'write', label: 'Viết chữ', desc: 'Tự viết từ nghĩa, pinyin hoặc âm nghe', icon: 'pencil', tone: 'orange' },
   { id: 'translate', label: 'Luyện dịch', desc: 'Dịch Việt – Trung: gõ pinyin hoặc viết tay', icon: 'grid', tone: 'red' },
@@ -217,7 +216,11 @@ export function buildSkillSet(skill, { cards = [], pool = cards, lines = [], pai
       choose(`Câu “${l.zh}” nghĩa là gì?`, l.vi, shuffle(shortLines.filter((x) => x.vi !== l.vi), rand).slice(0, 3).map((x) => x.vi), { explanation: l.zh });
     }
   } else if (skill === 'tones') {
-    for (const c of pickWords(n * 2)) {
+    // Gộp Thanh điệu + Gõ pinyin: nửa chọn dấu thanh đúng, nửa tự gõ cách đọc.
+    const nType = Math.floor(n / 2);
+    for (const c of pickWords(nType)) out.push({ type: 'pinyin', activity: 'practice-typing', prompt: `Gõ pinyin của “${c.hanzi}” (${c.meaning})`, hanzi: c.hanzi, answer: c.pinyin, card_ids: [c.id], explanation: 'Không cần gõ dấu thanh; có thể gõ số (ni3hao3) hoặc v thay ü.' });
+    const typed = new Set(out.map((q) => q.hanzi));
+    for (const c of pickWords(n * 2).filter((x) => !typed.has(x.hanzi))) {
       if (out.length >= n) break;
       const variants = toneVariants(c.pinyin, 3, rand);
       if (variants.length >= 2) out.push({ type: 'choose', prompt: `Chọn pinyin đúng của “${c.hanzi}” (${c.meaning})`, answer: c.pinyin, options: shuffle([c.pinyin, ...variants], rand), card_ids: [c.id], explanation: `${c.hanzi}: ${c.pinyin}` });
