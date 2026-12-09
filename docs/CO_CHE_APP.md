@@ -263,3 +263,20 @@ Chọn **kiểu học** và **thời lượng** (10, 20, 30, 45 phút):
 - **Tạm dừng / chơi tiếp** (2 trò trên): bấm X khi đang chơi thì đồng hồ dừng, hiện *Tạm dừng* (Chơi tiếp / Thoát). Thoát, hoặc rời trang giữa ván, thì lưu ván trên máy (localStorage, giữ 3 ngày); vào lại hỏi *Chơi tiếp* hay *Chơi mới*. Chơi xong ván thì xóa bản lưu.
 
 → `src/features/games/games3.js`, `src/features/games/games-page.js`, `src/features/session/session.js`
+
+## 19. Đấu trường (`src/features/games/arena.js`)
+
+Vào từ thẻ "Đấu trường 2 người" ở mục Trò chơi (`#/arena`). Có 4 chế độ, mỗi chế độ có màn bắt đầu riêng gồm hình minh hoạ, luật chơi và lựa chọn **2 người** (chia đôi màn hình) hoặc **Đấu với máy** (bạn chơi toàn màn hình, máy chỉ là một thanh nhỏ phía trên). Trên điện thoại dọc, Câu cá và Săn kho báu mặc định đấu với máy vì chia đôi thì quá nhỏ. Máy trả lời mỗi 2 đến 4,5 giây và đúng khoảng 3/4 số câu. Trước khi chơi có đếm ngược 3‑2‑1. Khi kết thúc có màn thắng với nhân vật nhảy và pháo giấy.
+
+| Chế độ | Luật |
+|---|---|
+| Đua tốc độ | Trả lời đúng tiến 1 bước, đúng liền 3 câu tiến 2 bước, sai lùi 1 bước. Ai về đích 12 bước trước thì thắng. |
+| Đại chiến | Mỗi bên có 100 máu. Trả lời đúng đánh đối thủ 10, 15 hoặc 20 máu tuỳ chuỗi đúng. Sai tự mất 5 máu. |
+| Câu cá | Chơi trong 90 giây. 4 con cá bơi trong hồ, mỗi con mang một đáp án. Bấm đúng con thì dây câu kéo cá lên bỏ vào xô, bấm sai thì cá bỏ chạy. Cỡ cá theo độ khó của từ: HSK 1–2 là 1 kg, HSK 3–4 là 2 kg, HSK 5–6 là 3 kg (không có cấp HSK thì tính theo số chữ). Đúng liền 3 câu được cộng thêm 0,5 kg. |
+| Săn kho báu | Bản đồ 3×3 có 1 rương, 2 túi xu và 1 bom. Trả lời đúng đào 1 ô, đúng liền 3 câu đào 2 ô. Ô càng đỏ càng gần rương. Đào trúng bom phải đứng yên 2 giây. |
+
+Câu hỏi luân phiên 3 dạng: nghĩa → chữ Hán, pinyin → chữ Hán, chữ Hán → nghĩa. Từ chỉ là chú thích ngữ pháp hoặc có nhiều cách đọc thì bị bỏ qua.
+
+Trên máy tính, mỗi người dùng một nửa bàn phím: Đỏ bấm Q W A S, Xanh bấm I O K L. Chữ phím hiện ngay trên ô đáp án (hoặc trên con cá).
+
+Thẻ Pinyin đã gộp vào kỹ năng "Pinyin và thanh điệu", nên Luyện tập còn 12 kỹ năng.

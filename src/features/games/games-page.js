@@ -7,7 +7,7 @@ import { cue } from '../../ui/feedback.js';
 import { GAMES, gameCards, matchGame, raceGame, buildGame, listenGame, chineseVoice } from './games.js';
 import { quickGame, composeGame, duelGame, memoryGame, starsFor } from './games2.js';
 import { chainGame, secretGame } from './games3.js';
-import { ARENA_MODES, arenaGame } from './arena.js';
+import { ARENA_MODES, arenaGame, arenaIntro } from './arena.js';
 import { loadDecomp } from '../../ui/char-anatomy.js';
 import { freshOrder, markSeen } from '../../core/variety.js';
 
@@ -46,9 +46,8 @@ export async function renderArena(root, ctx) {
     h('span', { class: 'ac-sub' }, m.sub),
     h('span', { class: 'gc-foot' }, h('span', { class: 'badge' }, meta || 'Chưa chơi'), h('span', { class: 'gc-play' }, icon('play'))));
   mount(root,
-    h('div', { class: 'arena-head' },
-      h('a', { class: 'icon-btn', href: '#/games', 'aria-label': 'Trò chơi' }, icon('back')),
-      h('div', {}, h('h1', {}, 'Đấu trường tiếng Trung'), h('p', {}, 'Thử thách bạn bè – ai giỏi hơn?'))),
+    h('div', { class: 'large-title' }, h('div', {}, h('div', { class: 'sub' }, 'Trò chơi'), h('h1', {}, 'Đấu trường'))),
+    h('p', { class: 'muted arena-sub' }, 'Thử thách bạn bè – ai giỏi hơn?'),
     h('div', { class: 'arena-grid' }, ARENA_MODES.map((m) => card(m, `#/game/arena-${m.id}`, played[m.id] ? `${played[m.id]} trận` : '', true))),
     h('div', { class: 'section-title' }, 'Thêm chế độ'),
     h('div', { class: 'arena-grid' }, MORE.map((m) => card(m, `#/game/${m.id}`, m.meta))));
@@ -233,17 +232,22 @@ export async function renderGame(root, ctx, { params }) {
   }
   else if (game.id.startsWith('arena-')) {
     const mode = game.id.slice(6);
+    const start = ({ solo } = {}) => {
+    stage.replaceChildren();
     document.body.classList.add('duel-mode');
-    current = arenaGame({ mode, onProgress, cards: gameCards(data, 60), pool: data.cards,
+    current = arenaGame({ mode, solo, onProgress, cards: gameCards(data, 60), pool: data.cards,
       onDone: async (r) => {
         document.body.classList.remove('duel-mode');
         const played = { ...(ctx.settings.arena_played || {}) };
         played[mode] = (played[mode] || 0) + 1;
         await ctx.repo.saveSettings({ arena_played: played });
         await ctx.refreshSettings();
-        resultView(r.winner < 0 ? 'Hòa!' : r.winner === 0 ? 'Đỏ thắng!' : 'Xanh thắng!', r.lines);
+        resultView(r.title, r.lines);
       } });
+    stage.append(current.el);
+    };
+    stage.append(arenaIntro(mode, start));
   }
-  if (current) stage.append(current.el);
+  if (current && !current.el.isConnected) stage.append(current.el);
   return () => { if (current?.active?.()) saveState(); pauseEl?.remove(); document.body.classList.remove('duel-mode'); current?.destroy?.(); shell.destroy(); return tracker.stop(); };
 }
