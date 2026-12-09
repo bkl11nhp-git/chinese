@@ -3,6 +3,9 @@
 export const ESTIMATE_SEC = { review: 10, new: 25, exercise: 60, game: 90 };
 export const MAX_REVIEWS = 40;
 export const NEW_EVERY = 5; // sau mỗi 5 thẻ ôn chèn 1 thẻ mới
+// Kiểm tra khi học từ mới (settings.learn_style): 'each' học 1 từ → hỏi ngay 1 câu; 'group' học 3 từ → hỏi 3 câu; 'off' không hỏi.
+export const CHECK_GROUP = 3;
+const CHECK_SEC = 12;
 export const MAX_EXERCISE_QUESTIONS = 5;
 export const BUDGET_SLACK = 1.2; // không vượt thời lượng mục tiêu quá 20%
 
@@ -47,11 +50,12 @@ export function buildPlan({
   // Không có gì để học thì không chèn trò chơi/bài tập lẻ loi.
   if (!reviews.length && !fresh.length && !exerciseQuestions) withGame = false;
 
+  const style = ['each', 'group', 'off'].includes(settings.learn_style) ? settings.learn_style : 'group';
   // 3. Giữ tổng thời gian trong ngân sách. Thứ tự cắt: thẻ mới → trò chơi → bài tập → thẻ ôn (cuối danh sách).
   const budget = (settings.session_minutes ?? 20) * 60 * BUDGET_SLACK;
   const total = () =>
     reviews.length * ESTIMATE_SEC.review +
-    fresh.length * ESTIMATE_SEC.new +
+    fresh.length * (ESTIMATE_SEC.new + (style !== 'off' ? CHECK_SEC : 0)) +
     exerciseQuestions * ESTIMATE_SEC.exercise +
     (withGame ? ESTIMATE_SEC.game : 0);
   while (total() > budget) {
@@ -64,13 +68,22 @@ export function buildPlan({
   }
 
   // 4. Xen kẽ: sau mỗi 5 thẻ ôn chèn 1 thẻ mới; thẻ mới còn lại đặt cuối.
+  //    Kiểm tra: học xong 1 từ (each) hoặc 3 từ (group) thì có câu hỏi về đúng các từ đó trước khi sang từ khác.
   const cards = [];
   let fi = 0;
+  let group = [];
+  const size = style === 'each' ? 1 : CHECK_GROUP;
+  const recap = () => {
+    if (style !== 'off' && group.length) cards.push({ type: 'check', card_ids: group.map((f) => f.card_id), est_sec: CHECK_SEC * group.length });
+    group = [];
+  };
+  const pushNew = () => { const f = fresh[fi++]; cards.push(f); group.push(f); if (group.length >= size) recap(); };
   reviews.forEach((r, i) => {
     cards.push(r);
-    if ((i + 1) % NEW_EVERY === 0 && fi < fresh.length) cards.push(fresh[fi++]);
+    if ((i + 1) % NEW_EVERY === 0 && fi < fresh.length) pushNew();
   });
-  while (fi < fresh.length) cards.push(fresh[fi++]);
+  while (fi < fresh.length) pushNew();
+  recap();
 
   // 5. Bài tập ở khoảng 2/3 buổi; trò chơi ở cuối.
   const steps = [...cards];

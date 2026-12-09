@@ -40,7 +40,27 @@ export async function renderGame(root, ctx, { params }) {
     return;
   }
   const tracker = ctx.startTracking({ kind: 'game' });
-  const shell = focusShell({ onClose: () => ctx.navigate(returnTarget('games')) });
+  // Trò có tạm dừng (Đấu nối từ, Truy tìm từ bí mật): bấm X → dừng, hỏi chơi tiếp hay thoát; thoát thì lưu ván để vào lại chơi tiếp.
+  const SAVE_KEY = `chinese-game:${game.id}`;
+  const loadSaved = () => { try { const x = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); return x && Date.now() - x.at < 3 * 86_400_000 ? x.state : null; } catch { return null; } };
+  const clearSaved = () => { try { localStorage.removeItem(SAVE_KEY); } catch { /* bỏ qua */ } };
+  const saveState = () => { const st = current?.snapshot?.(); if (!st) return clearSaved(); try { localStorage.setItem(SAVE_KEY, JSON.stringify({ at: Date.now(), state: st })); } catch { /* bỏ qua */ } };
+  const leave = () => ctx.navigate(returnTarget('games'));
+  let pauseEl = null;
+  const onClose = () => {
+    if (!current?.active?.()) return leave();
+    if (pauseEl) return;
+    current.pause();
+    pauseEl = h('div', { class: 'game-pause', role: 'dialog', 'aria-label': 'Tạm dừng' },
+      h('div', { class: 'gp-card glass' },
+        badgeIcon('pause'),
+        h('h2', {}, 'Tạm dừng'),
+        h('div', { class: 'gp-btns' },
+          h('button', { class: 'btn big', type: 'button', onclick: () => { saveState(); pauseEl.remove(); pauseEl = null; leave(); } }, 'Thoát'),
+          h('button', { class: 'btn primary big', type: 'button', onclick: () => { pauseEl.remove(); pauseEl = null; current.resume(); } }, icon('play'), 'Chơi tiếp'))));
+    document.body.append(pauseEl);
+  };
+  const shell = focusShell({ onClose });
   mount(root, shell.el);
   shell.setProgress(0, '');
   const stage = shell.main;
@@ -50,6 +70,7 @@ export async function renderGame(root, ctx, { params }) {
 
   const again = () => ctx.navigate(`game/${game.id}?r=${Date.now()}`);
   const resultView = async (title, lines, stars = null) => {
+    clearSaved();
     tracker.stop();
     cue('done');
     shell.setProgress(1, '');
@@ -67,6 +88,24 @@ export async function renderGame(root, ctx, { params }) {
       h('button', { class: 'btn big', type: 'button', style: { flex: 1 }, onclick: () => ctx.navigate('games') }, 'Trò khác'),
       h('button', { class: 'btn primary big', type: 'button', style: { flex: 1 }, onclick: again }, 'Chơi lại')));
   };
+
+  /** Có ván dở: hỏi chơi tiếp hay chơi mới rồi mới tạo trò. */
+  function withResume(make, describe) {
+    const saved = loadSaved();
+    if (!saved) return make(null);
+    {
+      const go = (st) => { if (!st) clearSaved(); stage.replaceChildren(); shell.setFooter(); current = make(st); stage.append(current.el); };
+      stage.replaceChildren(h('div', { class: 'result resume-card' },
+        badgeIcon('repeat'),
+        h('div', { class: 'q-type' }, 'Đang chơi dở'),
+        h('h1', {}, game.title),
+        h('p', {}, describe(saved))));
+      shell.setFooter(h('div', { class: 'row nowrap' },
+        h('button', { class: 'btn big', type: 'button', style: { flex: 1 }, onclick: () => go(null) }, 'Chơi mới'),
+        h('button', { class: 'btn primary big', type: 'button', style: { flex: 1.3 }, onclick: () => go(saved) }, 'Chơi tiếp')));
+    }
+    return null;
+  }
 
   if (game.id === 'match') {
     current = matchGame({ onProgress,
@@ -149,26 +188,25 @@ export async function renderGame(root, ctx, { params }) {
   }
   else if (game.id === 'chain') {
     const { charPinyin } = await import('../../core/pinyin-text.js');
-    current = chainGame({ onProgress, cards: data.cards, sylOf: charPinyin, onResult: record,
+    current = withResume((saved) => chainGame({ saved, onProgress, cards: data.cards, sylOf: charPinyin, onResult: record,
       onDone: async (r) => {
         if (r.skipped) return resultView('Chưa đủ từ', ['Học thêm vài bài rồi quay lại nhé.']);
         const [a, b] = r.scores;
         await ctx.repo.saveSettings({ chain_played: (ctx.settings.chain_played || 0) + 1, best_chain: Math.max(ctx.settings.best_chain || 0, r.longest) });
         await ctx.refreshSettings();
         resultView(`${r.names[a > b ? 0 : 1]} thắng!`, [`${r.names[0]} ${a} – ${b} ${r.names[1]}`, `Chuỗi dài nhất: ${r.longest} từ`]);
-      } });
+      } }), (st) => `Đỏ ${st.scores[0]} – ${st.scores[1]} ${st.opt.vsBot ? 'Máy' : 'Xanh'} · chuỗi ${Math.max(0, st.chain.length - 1)} từ`);
   } else if (game.id === 'secret') {
-    document.body.classList.add('duel-mode');
     const decomp = await loadDecomp();
-    current = secretGame({ onProgress, cards: gameCards(data, 8), pool: data.cards, decomp, onResult: record,
+    current = withResume((saved) => (document.body.classList.add('duel-mode'), secretGame({ saved, onProgress, cards: gameCards(data, 8), pool: data.cards, decomp, onResult: record,
       onDone: async (r) => {
         document.body.classList.remove('duel-mode');
         const [a, b] = r.scores;
         await ctx.repo.saveSettings({ secret_played: (ctx.settings.secret_played || 0) + 1 });
         await ctx.refreshSettings();
         resultView(a === b ? 'Hòa!' : a > b ? 'Đỏ thắng!' : 'Xanh thắng!', [`Đỏ ${a} – ${b} Xanh`]);
-      } });
+      } })), (st) => `Từ ${st.i + 1}/${st.ids.length} · Đỏ ${st.scores[0]} – ${st.scores[1]} Xanh`);
   }
-  stage.append(current.el);
-  return () => { document.body.classList.remove('duel-mode'); current?.destroy?.(); shell.destroy(); return tracker.stop(); };
+  if (current) stage.append(current.el);
+  return () => { if (current?.active?.()) saveState(); pauseEl?.remove(); document.body.classList.remove('duel-mode'); current?.destroy?.(); shell.destroy(); return tracker.stop(); };
 }

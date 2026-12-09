@@ -47,7 +47,7 @@ export function searchCards(cards, query, limit = 30) {
 }
 
 export function initLookup(ctx) {
-  const fab = h('button', { class: 'lk-fab hidden', type: 'button', 'aria-label': 'Tra cứu', title: 'Tra cứu' }, icon('search'));
+  const fab = h('button', { class: 'lk-fab hidden', type: 'button', 'aria-label': 'Tra cứu', title: 'Tra cứu' }, icon('dict'));
   const scrim = h('div', { class: 'scrim hidden lk-scrim', onclick: () => close() });
   const input = h('input', { type: 'search', class: 'lk-input', placeholder: 'Chữ Hán, pinyin hoặc nghĩa', 'aria-label': 'Tra từ', autocomplete: 'off', autocapitalize: 'off', spellcheck: false, enterkeyhint: 'search' });
   const list = h('div', { class: 'lk-list' });
@@ -69,7 +69,7 @@ export function initLookup(ctx) {
   }
   window.addEventListener('hashchange', () => { cache = null; });
 
-  const hiddenHere = () => !ctx.settings?.lookup_fab || /^#\/(test|game|welcome)\b/.test(location.hash) || document.body.classList.contains('duel-mode');
+  const hiddenHere = () => !ctx.settings?.lookup_fab || /^#\/(test|game|welcome)\b/.test(location.hash) || document.body.classList.contains('duel-mode') || document.body.classList.contains('focus-mode');
   const refresh = () => fab.classList.toggle('hidden', hiddenHere() || sheet.classList.contains('open'));
   window.addEventListener('hashchange', () => { close(); refresh(); });
   new MutationObserver(refresh).observe(document.body, { attributes: true, attributeFilter: ['class'] });

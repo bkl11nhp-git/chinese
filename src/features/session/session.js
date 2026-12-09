@@ -11,6 +11,8 @@ import { buildPlan } from '../../core/planner.js';
 import { newCardQueue } from '../../core/lessons.js';
 import { newLearnedToday, startOfDay, formatDuration } from '../../core/stats.js';
 import { relatedCardIds } from '../../core/exercises.js';
+import { checkQuestions } from '../../core/check.js';
+import { qaPairs } from '../../core/practice.js';
 import { sessionXp } from '../../core/xp.js';
 import { flashcard } from '../flashcards/flashcard.js';
 import { loadPictures } from '../pictures/pictures.js';
@@ -119,6 +121,11 @@ export async function render(root, ctx, { query }) {
   }
   let current = null;
   let finished = false;
+  let checkNo = 0; // để các lần kiểm tra đổi dạng câu hỏi
+  // Câu bài khóa + cặp hỏi – đáp cho câu kiểm tra (điền từ vào câu, trả lời câu hỏi).
+  let _lines = null, _pairs = null;
+  const checkLines = () => (_lines ||= data.lessons.flatMap((l) => (l.texts || []).flatMap((t) => t.lines.map((ln) => ({ zh: ln.zh, vi: ln.vi })))));
+  const checkPairs = () => (_pairs ||= data.lessons.flatMap((l) => qaPairs(l.texts, l.id)));
 
   // Nhãn: vị trí trong buổi học (13/14); đang ở phần bài tập thì ghi thêm số câu (13/14 · câu 3/5).
   function updateProgress(_k, _n, done = 0) {
@@ -192,6 +199,29 @@ export async function render(root, ctx, { query }) {
           idx++;
           showStep();
         },
+      });
+    } else if (step.type === 'check') {
+      // Câu hỏi về đúng các từ vừa học (trắc nghiệm, đổi dạng câu lần lượt). Sai thì học lại từ đó sau vài thẻ.
+      const group = step.card_ids.map((id) => data.cardsById.get(id)).filter(Boolean);
+      const lines = [...group.filter((c) => c.example && c.example_meaning).map((c) => ({ zh: c.example, vi: c.example_meaning })), ...checkLines()];
+      // Nhóm nhiều từ: thêm một câu "đặt câu với từ"; học từng từ: cứ 4 lần kiểm tra mới có một lần đặt câu.
+      const qs = checkQuestions(group, { pool: data.cards, lines, pairs: checkPairs(), offset: checkNo, sentence: group.length > 1 || checkNo % 4 === 3 });
+      checkNo += group.length;
+      if (!qs.length) { idx++; return showStep(); }
+      const here = idx;
+      current = exerciseRunner({
+        shell, exercises: qs, mode: 'practice', rate: s.tts_rate, onProgress: (k, n, done) => updateProgress(k, n, done),
+        onAnswer: async (ex, ok) => {
+          results.push(ok);
+          ok ? stats.correct++ : stats.wrong++;
+          await recordAnswer(ctx.repo, ex.card_ids, ok, { activity: ex.activity || 'check', sessionId: tracker.session.id, mode: 'log', ex });
+          const id = ex.card_ids[0];
+          if (!ok && (relearnCount.get(id) || 0) < MAX_RELEARN) {
+            relearnCount.set(id, (relearnCount.get(id) || 0) + 1);
+            steps.splice(Math.min(steps.length, here + 1 + RELEARN_GAP), 0, { type: 'relearn', card_id: id, est_sec: 10 });
+          }
+        },
+        onDone: () => { idx++; showStep(); },
       });
     } else if (step.type === 'game') {
       shell.setFooter();

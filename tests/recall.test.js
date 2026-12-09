@@ -39,3 +39,16 @@ describe('luyện nhớ chủ động', () => {
     expect(set.some((x) => x.type === 'draw' && x.mode === 'trace')).toBe(false);
   });
 });
+
+describe('buildRecallSet chia nhóm', () => {
+  it('mỗi nhóm 3 từ: học + viết theo mẫu xong thì tự viết lại cả nhóm trước khi sang nhóm sau', () => {
+    const many = Array.from({ length: 7 }, (_, i) => C(`w${i}`, String.fromCharCode(0x4e00 + i * 7), `p${i}`, `m${i}`));
+    const set = buildRecallSet(many, { ordered: true, maxNew: 7, rand: () => 0.3 });
+    const head = set.filter((x) => x.type === 'study' || x.mode === 'trace' || x.mode === 'meaning').map((x) => `${x.mode || x.type}:${x.hanzi}`);
+    const firstMeaning = head.findIndex((k) => k.startsWith('meaning'));
+    expect(head.slice(0, firstMeaning).filter((k) => k.startsWith('study')).length).toBe(3);
+    const firstGroup = new Set(many.slice(0, 3).map((c) => c.hanzi));
+    expect(head.slice(firstMeaning, firstMeaning + 3).every((k) => firstGroup.has(k.split(':')[1]))).toBe(true);
+    expect(head[firstMeaning + 3]).toBe(`study:${many[3].hanzi}`);
+  });
+});

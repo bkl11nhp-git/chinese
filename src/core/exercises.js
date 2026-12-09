@@ -105,11 +105,11 @@ export function distractors(pool, correct, key, n, rand) {
  * Tạo bài tập trắc nghiệm từ từ vựng: chữ Hán → nghĩa, nghĩa → chữ Hán, pinyin → chữ Hán.
  * lessonCards: từ của bài; pool: kho từ để lấy phương án nhiễu (nên rộng hơn bài).
  */
-export function autoExercises(lessonCards, pool, { rand = Math.random, lessonId = null } = {}) {
+export function autoExercises(lessonCards, pool, { rand = Math.random, lessonId = null, offset = 0 } = {}) {
   const out = [];
   const kinds = ['hanzi-meaning', 'meaning-hanzi', 'pinyin-hanzi'];
   lessonCards.forEach((card, i) => {
-    const kind = kinds[i % kinds.length];
+    const kind = kinds[(i + offset) % kinds.length];
     let prompt, answer, key;
     if (kind === 'hanzi-meaning') { prompt = `“${card.hanzi}” nghĩa là gì?`; answer = card.meaning; key = 'meaning'; }
     else if (kind === 'meaning-hanzi') { prompt = `Chữ nào nghĩa là “${card.meaning}”?`; answer = card.hanzi; key = 'hanzi'; }

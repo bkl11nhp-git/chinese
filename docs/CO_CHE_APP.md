@@ -67,6 +67,9 @@ Hoạt động khác ảnh hưởng đến lịch ôn:
 
 ## 5. Một bài học
 
+- **Kiểm tra khi học từ mới** (Cài đặt → *Kiểm tra khi học từ mới*): *Học 1 từ → hỏi ngay* (mỗi thẻ mới 1 câu), *Học 3 từ → hỏi 3 câu* (mặc định, kèm 1 câu đặt câu với từ cuối nhóm), hoặc *Không hỏi*. Câu hỏi về đúng những từ vừa học, **đan xen kỹ năng** theo vòng: nghĩa của chữ → nghe chọn chữ → điền từ vào câu ví dụ / câu bài khóa → viết chữ → nghe câu hỏi trong bài chọn câu trả lời → gõ pinyin → đọc to → nghĩa chọn chữ; dạng nào không làm được với từ đó (không có câu chứa từ, từ quá dài để viết…) thì lấy dạng kế tiếp. Câu kiểm tra không đổi lịch ôn; trả lời sai thì từ đó được học lại sau vài thẻ. (`src/core/check.js`)
+
+
 | Bước | Xong khi |
 |---|---|
 | Học từ mới | Mọi từ đã chấm ít nhất 1 lần |
@@ -171,6 +174,7 @@ Chọn **kiểu học** và **thời lượng** (10, 20, 30, 45 phút):
   2. *Độ giống*: đúng chữ rồi mới xét hình dáng so với mẫu, đạt từ 70%. Mẫu tô và mẫu chấm dùng **cùng hình nét với phần xem thứ tự nét** (hanzi-writer-data), nên nhìn một kiểu, viết một kiểu. Chưa tải được dữ liệu nét (mất mạng lần đầu) thì tạm dùng font máy.
 
   Không bắt buộc đúng thứ tự nét; số nét khác mẫu thì hiện để biết. Xem gợi ý thì tính là chưa nhớ. Luyện dịch và trang tập viết cũng áp dụng bước nhận dạng.
+- **Luyện viết theo bài chia nhóm 3 từ**: xem + viết theo mẫu (hoặc từng nét) từng từ trong nhóm, rồi tự viết lại ngay cả nhóm nhìn nghĩa (thứ tự xáo trộn), xong mới sang nhóm sau. Cuối bài mới có nghe rồi viết và kiểm tra tổng hợp xen từ cũ.
 - **Luyện từng nét**: dùng dữ liệu nét của hanzi-writer-data (đường tâm từng nét), tải khi cần rồi lưu cache.
   1. *Từng nét*: nét đang học tô hồng và chạy mẫu, kèm tên nét đoán theo hình dạng (Ngang, Sổ, Phẩy, Mác, Hất, Chấm, Nét gập). Mỗi nét viết đúng **2 lần** mới sang nét sau.
   2. *Ghép chữ*: tự viết cả chữ theo thứ tự, không có mẫu. Sai 2 lần ở một nét thì hiện gợi ý nét đó.
@@ -254,7 +258,8 @@ Chọn **kiểu học** và **thời lượng** (10, 20, 30, 45 phút):
 ## 18. Trò chơi đối kháng mới
 
 - **Trò nối cặp cuối buổi học**: ưu tiên đúng các từ vừa gặp trong buổi (từ trả lời sai trước, rồi từ mới, rồi từ ôn). Không đủ 6 từ mới lấy thêm từ khác.
-- **Đấu nối từ (词语接龙)**: 2 người cùng máy theo lượt, hoặc đấu với máy. Từ tiếp theo phải bắt đầu bằng chữ cuối của từ trước, hoặc **cùng âm** với chữ đó (vd 公斤 → 今年), để chuỗi không tắc vì vốn từ ít. Mỗi lượt 10 giây, chọn trong 6 ô: 1–2 từ nối được, có "bẫy" là từ chứa chữ đó nhưng không ở đầu. Không dùng lại từ đã nối. Sai hoặc hết giờ thì đối thủ thắng ván; ai thắng 3 ván trước thì thắng trận. Vốn từ không còn từ nối được thì đổi từ mới, không ai mất điểm. Máy càng nối dài càng dễ "bí từ".
+- **Đấu nối từ (词语接龙)**: 2 người cùng máy theo lượt, hoặc đấu với máy. Màn bắt đầu chọn đối thủ, thời gian mỗi lượt (10/15/20 giây, mặc định 15) và số ván thắng (3/5). Mỗi lượt **tự gõ từ**: gõ chữ Hán (gõ pinyin ra chữ ngay trong ô) hoặc gõ thẳng pinyin không dấu của từ. Bấm **Gợi ý** mới hiện 6 ô chọn (1–2 từ đúng + từ "bẫy" chứa chữ đó nhưng không đứng đầu); dùng gợi ý thì từ đó tính là chưa nhớ. Từ hợp lệ: bắt đầu bằng chữ cuối của từ trước, hoặc **cùng âm** với chữ đó (vd 公斤 → 今年). Từ chưa có trong vốn từ hoặc đã dùng thì báo và cho gõ lại (vẫn tính giờ). Nối sai hoặc hết giờ thì đối thủ thắng ván, rồi hiện vài từ nối được để học. Bỏ từ kết thúc bằng 儿 cuốn lưỡi (这儿, 点儿) vì không nối tiếp được. Vốn từ không còn từ nối được thì đổi từ mới, không ai mất điểm. Máy càng nối dài càng dễ "bí từ".
 - **Truy tìm từ bí mật (猜词挑战)**: chia đôi màn hình như Đấu trường. Mỗi 5 giây lộ thêm một gợi ý, từ khó đến dễ: số chữ + bộ thủ / thành phần chữ đầu → nghĩa → pinyin → âm thanh. Đoán đúng được điểm bằng 4 − số gợi ý đã lộ + 1 (4, 3, 2, 1). Đoán sai bị −1 và mất quyền đoán từ đó. Phương án nhiễu ưu tiên cùng bộ và cùng số chữ. 8 từ một trận.
+- **Tạm dừng / chơi tiếp** (2 trò trên): bấm X khi đang chơi thì đồng hồ dừng, hiện *Tạm dừng* (Chơi tiếp / Thoát). Thoát, hoặc rời trang giữa ván, thì lưu ván trên máy (localStorage, giữ 3 ngày); vào lại hỏi *Chơi tiếp* hay *Chơi mới*. Chơi xong ván thì xóa bản lưu.
 
-→ `src/features/games/games3.js`, `src/features/session/session.js`
+→ `src/features/games/games3.js`, `src/features/games/games-page.js`, `src/features/session/session.js`

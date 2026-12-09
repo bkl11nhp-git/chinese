@@ -5,7 +5,8 @@ import { dayKey, addDays, totalMs } from './stats.js';
 
 /** Nhóm hoạt động → nhãn hiển thị. */
 const GROUPS = [
-  ['Học từ mới', ['new']],
+  ['Học từ mới', ['new', 'check', 'check-vocab', 'check-hanzi']],
+  ['Dùng từ vừa học', ['check-listen', 'check-fill', 'check-write', 'check-qa', 'check-pinyin', 'check-speak', 'check-sentence']],
   ['Ôn thẻ', ['review', 'relearn']],
   ['Từ vựng & thanh điệu', ['practice-vocab', 'practice-tones', 'practice-typing', 'practice']],
   ['Học với hình ảnh', ['practice-picture']],

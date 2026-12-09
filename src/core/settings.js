@@ -13,6 +13,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   theme: 'auto', // auto | light | dark
   show_pinyin_front: false,
   sound_enabled: true,
+  learn_style: 'group', // kiểm tra khi học từ mới: each | group | off
   ime_inline: true, // gõ pinyin ngay trong ô, hiện thanh chữ gợi ý
   lookup_fab: true, // nút tra cứu nổi
 });

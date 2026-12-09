@@ -608,7 +608,7 @@ body.focus-mode .page-wave { display: none; }
 :is(.plan-ic, .icon-box, .sc-ic, .st-ic, .tile-ic, .perk-ic, .lp-acct-ic, .sk-ic, .icon-badge, .scope-opt .sc-ic, [class*="tone-"] .sk-ic, .mini-step) .ic-color [style*="fill:var(--ic"] { fill: currentColor !important; fill-opacity: .18; opacity: 1 !important; }
 :is(.plan-ic, .icon-box, .sc-ic, .st-ic, .tile-ic, .perk-ic, .lp-acct-ic, .sk-ic, .icon-badge, .mini-step) .ic-color [style*="stroke:var(--ic"] { stroke: currentColor !important; }
 .plan-row.new .plan-ic { background: color-mix(in srgb, var(--ic-yellow) 30%, var(--surface)); color: #a26a00; }
-:is(.gc-ic, .gc-play, .avatar, .icon-btn.tinted-round) .ic-color [style*="fill:var(--ic"] { fill: currentColor !important; fill-opacity: .25; } :is(.gc-ic, .gc-play) .ic-color [style*="stroke:var(--ic"] { stroke: currentColor !important; }
+:is(.gc-ic, .gc-play, .avatar, .icon-btn.tinted-round, .lk-fab) .ic-color [style*="fill:var(--ic"] { fill: currentColor !important; fill-opacity: .25; } :is(.gc-ic, .gc-play, .lk-fab) .ic-color [style*="stroke:var(--ic"] { stroke: currentColor !important; }
 /* Danh sách mục tiêu: mọi dòng cùng một kiểu ô */
 .plan-row .plan-ic, .plan-row.new .plan-ic, .plan-row.learning .plan-ic { background: var(--accent-soft) !important; color: var(--accent-ink) !important; }
 .mt-line { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin: 0 0 8px; font-size: 18px; }

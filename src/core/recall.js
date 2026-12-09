@@ -18,6 +18,9 @@ export const writable = (c) => { const hz = clean(c.hanzi); return HAN.test(hz) 
  * lessonCards: từ của bài; reviewCards: từ cũ đã học (để xen kẽ); pool: mọi thẻ (lấy chữ nhiễu).
  * Trả về mảng câu hỏi cho exerciseRunner.
  */
+/** Số từ mỗi nhóm khi luyện viết: học xong nhóm thì tự viết lại cả nhóm rồi mới sang nhóm sau. */
+export const RECALL_GROUP = 3;
+
 export function buildRecallSet(lessonCards, { reviewCards = [], pool = [], rand = Math.random, maxNew = 5, maxReview = null, decomp = null, lines = [], ordered = false, reps = 1, strokeDrill = false } = {}) {
   // ordered: lessonCards đã xếp theo ưu tiên (vd. lâu chưa luyện) → lấy từ đầu; không thì chọn ngẫu nhiên.
   const src = lessonCards.filter(writable);
@@ -31,18 +34,21 @@ export function buildRecallSet(lessonCards, { reviewCards = [], pool = [], rand 
   if (!words.length) return [];
   const q = (c, extra) => ({ hanzi: c.hanzi, pinyin: c.pinyin, meaning: c.meaning, answer: c.hanzi, card_ids: [c.id], explanation: `${c.hanzi} (${c.pinyin}): ${c.meaning}`, ...extra });
   const out = [];
-  // 1. Xem + viết theo mẫu
-  for (const c of words) {
-    out.push(q(c, { type: 'study', prompt: '' }));
-    // Tách nét: viết từng nét vài lần rồi ghép thành chữ.
-    if (strokeDrill) out.push(q(c, { type: 'strokes', reps: 2, activity: 'recall-strokes', prompt: '' }));
-    // reps > 1: trang tập viết, viết từ này reps lần (mẫu mờ ở các ô đầu).
-    out.push(reps > 1
-      ? q(c, { type: 'sheet', mode: 'trace', reps, activity: 'recall-copy', prompt: `Tập viết ${c.hanzi} × ${reps}` })
-      : q(c, { type: 'draw', mode: 'trace', prompt: `Viết theo mẫu: ${c.meaning}` }));
+  // 1–2. Chia nhỏ từng nhóm 3 từ: xem + viết theo mẫu từng từ, rồi tự viết lại ngay cả nhóm (nhìn nghĩa, thứ tự xáo trộn).
+  //      Nhóm sau bắt đầu khi nhóm trước đã tự viết được, không phải nhìn cả bài một lượt rồi mới nhớ lại.
+  for (let g = 0; g < nw; g += RECALL_GROUP) {
+    const group = words.slice(g, g + RECALL_GROUP);
+    for (const c of group) {
+      out.push(q(c, { type: 'study', prompt: '' }));
+      // Tách nét: viết từng nét vài lần rồi ghép thành chữ.
+      if (strokeDrill) out.push(q(c, { type: 'strokes', reps: 2, activity: 'recall-strokes', prompt: '' }));
+      // reps > 1: trang tập viết, viết từ này reps lần (mẫu mờ ở các ô đầu).
+      out.push(reps > 1
+        ? q(c, { type: 'sheet', mode: 'trace', reps, activity: 'recall-copy', prompt: `Tập viết ${c.hanzi} × ${reps}` })
+        : q(c, { type: 'draw', mode: 'trace', prompt: `Viết theo mẫu: ${c.meaning}` }));
+    }
+    for (const c of shuffle(group, rand)) out.push(q(c, { type: 'draw', mode: 'meaning', prompt: 'Viết chữ Hán có nghĩa:', activity: 'recall-write' }));
   }
-  // 2. Tự nhớ: nhìn nghĩa viết lại (thứ tự xáo trộn)
-  for (const c of shuffle(words, rand)) out.push(q(c, { type: 'draw', mode: 'meaning', prompt: 'Viết chữ Hán có nghĩa:', activity: 'recall-write' }));
   // 3. Nghe rồi viết
   for (const c of shuffle(words, rand).slice(0, nListen)) out.push(q(c, { type: 'draw', mode: 'listen', prompt: 'Nghe rồi viết chữ', activity: 'recall-listen' }));
   // 4. Kiểm tra tổng hợp: pinyin → viết, điền chữ thiếu, xen từ cũ

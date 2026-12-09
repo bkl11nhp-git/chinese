@@ -105,6 +105,7 @@ export async function render(root, ctx) {
       selectRow('idle_minutes', 'Ngừng tính giờ khi không thao tác', 'Idle cutoff', [[1, '1 phút'], [2, '2 phút'], [3, '3 phút'], [5, '5 phút']], Number),
       switchRow('show_pinyin_front', 'Hiện pinyin ở mặt trước thẻ', 'Tắt để tự nhớ cách đọc'),
       switchRow('sound_enabled', 'Âm báo & rung', 'Khi trả lời đúng/sai'),
+      selectRow('learn_style', 'Kiểm tra khi học từ mới', 'Câu hỏi về đúng những từ vừa học', [['each', 'Học 1 từ → hỏi ngay'], ['group', 'Học 3 từ → hỏi 3 câu'], ['off', 'Không hỏi']]),
       switchRow('games_enabled', 'Trò chơi cuối buổi học', 'Một trò nối cặp ngắn'),
       switchRow('ime_inline', 'Gõ pinyin ra chữ Hán', 'Gõ pinyin trong ô chữ, chạm chữ gợi ý để chèn'),
       switchRow('lookup_fab', 'Nút tra cứu nổi', 'Tra nhanh một từ ở mọi trang'),

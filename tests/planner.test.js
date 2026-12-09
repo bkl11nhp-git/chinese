@@ -56,9 +56,20 @@ describe('planner.buildPlan', () => {
   it('bài tập ở khoảng 2/3 buổi, trò chơi ở cuối', () => {
     const p = buildPlan({ now: NOW, settings, cardStates: due(10), newCards: fresh(2), activeLesson: { id: 'L01', exerciseCount: 8 } });
     const idx = p.steps.findIndex((s) => s.type === 'exercise');
-    expect(idx).toBe(Math.round((12 * 2) / 3));
+    // 10 thẻ ôn + 2 thẻ mới + 1 bước kiểm tra 2 từ mới đó
+    expect(idx).toBe(Math.round((13 * 2) / 3));
     expect(p.steps[idx].count).toBe(5);
     expect(p.steps.at(-1).type).toBe('game');
+  });
+
+  it('kiểm tra khi học từ mới: group = 3 từ rồi hỏi, each = 1 từ hỏi 1, off = không hỏi', () => {
+    const base = { ...settings, session_minutes: 30, games_enabled: false };
+    const seq = (style) => buildPlan({ now: NOW, settings: { ...base, learn_style: style }, cardStates: [], newCards: fresh(5) }).steps
+      .map((x) => (x.type === 'check' ? `?${x.card_ids.length}` : 'n'));
+    expect(seq('group')).toEqual(['n', 'n', 'n', '?3', 'n', 'n', '?2']);
+    expect(seq(undefined)).toEqual(seq('group'));
+    expect(seq('each')).toEqual(['n', '?1', 'n', '?1', 'n', '?1', 'n', '?1', 'n', '?1']);
+    expect(seq('off')).toEqual(['n', 'n', 'n', 'n', 'n']);
   });
 
   it('không có gì để học thì kế hoạch rỗng (không chèn trò chơi lẻ)', () => {

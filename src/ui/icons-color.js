@@ -4,6 +4,8 @@
 const F = (c, d, extra = '') => `<path d="${d}" style="fill:var(--ic-${c})" stroke="none"${extra}/>`;
 
 export const COLOR_PATHS = {
+  // Từ điển: bìa hồng, chữ 字, kính lúp xanh
+  dict: F('pink', 'M16.5 12V5a2 2 0 0 0-2-2H5.5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h7L16.5 12z') + F('blue', 'M17.6 14.2a3.2 3.2 0 1 0 0 6.4a3.2 3.2 0 1 0 0-6.4z') + '<path d="M16.5 12V5a2 2 0 0 0-2-2H5.5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h7"/><path d="M10.2 5.6v1.3"/><path d="M6.9 8.9V7.5h6.6v1.4"/><path d="M8.1 10.2h4.2l-2.1 1.7v4l-1.1.7"/><path d="M6.8 13.1h6.8"/><circle cx="17.6" cy="17.4" r="3.2"/><path d="m19.9 19.7 2 2"/>',
   // Hôm nay: mặt trời mọc trên đồi
   today: F('yellow', 'M6.5 14.5a5.5 5.5 0 0 1 11 0z')
     + F('green', 'M2.5 20.5c3-3.6 6-4.2 9.5-2.6 3.3-2 6.4-1.6 9.5 2.6z')
