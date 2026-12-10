@@ -245,7 +245,7 @@ export async function renderGame(root, ctx, { params }) {
     const start = ({ solo, turns } = {}) => {
     stage.replaceChildren();
     document.body.classList.add('duel-mode');
-    current = arenaGame({ mode, solo, turns, onProgress, cards: gameCards(data, 60), pool: data.cards,
+    current = arenaGame({ mode, solo, turns, onProgress, onResult: record, cards: gameCards(data, 60), pool: data.cards,
       onDone: async (r) => {
         document.body.classList.remove('duel-mode');
         const played = { ...(ctx.settings.arena_played || {}) };

@@ -48,6 +48,15 @@ Dùng thuật toán lặp lại ngắt quãng, biến thể của SM-2. Mỗi th
 
 Trạng thái: *Chưa học* (chưa chấm lần nào) → *Đang học* → *Đã thuộc* (khoảng ôn ≥ 21 ngày). Thẻ đã thuộc vẫn quay lại ôn theo lịch, và sai thì về lại *Đang học*.
 
+**Công thức** (`review()` trong `src/core/srs.js`). Điểm `q` theo thang 0–5: Chưa nhớ = 1, Đã nhớ = 4, Đã thuộc = 5. Từ mới bắt đầu với hệ số dễ `E = 2,5`, khoảng ôn `I = 0`, số lần nhớ liên tiếp `n = 0`.
+
+- Nếu `q < 3` (sai): `n = 0`, `I = 1` ngày, số lần quên `lapses + 1`.
+- Nếu `q ≥ 3` (đúng): `n = 0` → `I = 1`; `n = 1` → `I = 6`; từ lần 3 trở đi `I = làm tròn(I cũ × E)`. Sau đó `n + 1`.
+- Hệ số dễ luôn được cập nhật: `E mới = max(1,3; E + 0,1 − (5 − q) × (0,08 + (5 − q) × 0,02))`. Ví dụ `q = 5` thì E tăng 0,1; `q = 4` thì E giữ nguyên; `q = 1` thì E giảm 0,54.
+- Ngày đến hạn `due_at = lúc chấm + I ngày`.
+- **Đã thuộc** (`markMastered`): tính như `q = 5`, rồi `I = max(21, I)` và `n` ít nhất 3.
+- **Tác động nhẹ** (`reviewLight`, dùng cho luyện kỹ năng, trò chơi, luyện nhớ và viết): chỉ áp dụng cho từ đã chấm qua thẻ ít nhất một lần. Tính kết quả SM-2 đầy đủ như trên, rồi lấy trung bình với trạng thái cũ: `E = max(1,3; (E cũ + E mới) ÷ 2)`, `I = max(1; làm tròn((I cũ + I mới) ÷ 2))`. Không đổi `n` và `lapses`.
+
 Hoạt động khác ảnh hưởng đến lịch ôn:
 
 - **Luyện kỹ năng, trò chơi, luyện nhớ & viết**: tác động bằng một nửa, và chỉ với từ đã học qua thẻ.
@@ -158,13 +167,107 @@ Chọn **kiểu học** và **thời lượng** (10, 20, 30, 45 phút):
 
 ## 10. Thống kê
 
-- **Nhớ đúng** = câu trả lời đúng (điểm ≥ 3 trên thang 0–5). Tỷ lệ = số lượt đúng ÷ tổng lượt.
-- Một câu gắn với nhiều từ (như nối cặp) ghi mỗi từ một lượt.
-- **Khả năng ghi nhớ**: gộp mọi lượt từ trước đến nay theo kỹ năng. Xanh từ 80%, đỏ dưới 50%.
-- **Tỷ lệ nhớ đúng**: 4 khối 7 ngày, khối cuối kết thúc hôm nay.
-- **Lịch 5 tuần**: 4 mức màu theo số phút trong ngày: dưới 6, dưới 16, dưới 31, từ 31.
+Trang Thống kê không lưu con số nào sẵn. Mỗi lần mở trang, app đọc lại dữ liệu gốc và tính từ đầu, nên mọi hoạt động mới đều hiện ngay.
 
-→ `src/core/stats.js`, `src/features/stats/stats.js`
+### 10.1 Dữ liệu được lưu ở đâu
+
+Tất cả nằm trong IndexedDB tên `chinese-study` trên máy. Nếu đăng nhập thì được đồng bộ lên tài khoản (mục 14).
+
+| Kho (store) | Mỗi dòng là | Các trường dùng cho thống kê | Ghi khi nào |
+|---|---|---|---|
+| `study_sessions` | Một buổi học | `started_at` (lúc bắt đầu), `active_ms` (số mili giây thật sự học), `kind` (session, game, …) | Khi vào một hoạt động có tính giờ (mục 1). Cập nhật mỗi 30 giây và khi thoát. Buổi dưới 1 giây bị xóa. |
+| `review_events` | Một lượt trả lời | `card_id` (từ nào, có thể trống), `quality` (điểm 0–5), `activity` (hoạt động nào), `session_id`, `created_at` (lúc trả lời) | Mỗi lần trả lời một câu hoặc chấm một thẻ |
+| `card_state` | Trạng thái một từ | `ease` (hệ số dễ), `interval_days` (khoảng ôn), `repetitions`, `lapses`, `due_at`, `last_reviewed_at` | Cùng lúc với `review_events` nếu hoạt động đó được đổi lịch ôn |
+| `cards`, `lessons`, `lesson_progress` | Từ vựng, bài học, tiến độ bài | `lesson_progress.status = 'done'` | Khi học xong bài |
+| `settings` | Một cài đặt | `session_minutes` (mục tiêu phút/ngày), `arena_played`, `game_stars`… | Khi đổi cài đặt hoặc chơi xong |
+
+### 10.2 Một lượt trả lời được ghi như thế nào
+
+Có hai hàm ghi, đều ở `src/db/repo.js`:
+
+- **`recordReview({ cardId, quality, activity, sessionId, mode })`**: dùng cho câu gắn với một từ. Trong **cùng một giao dịch**, hàm thêm một dòng vào `review_events` và (tuỳ `mode`) cập nhật `card_state`.
+- **`logActivity({ activity, quality, sessionId, item })`**: dùng cho câu không gắn với từ nào (dịch câu, đọc hiểu, nói…). Chỉ thêm một dòng `review_events` với `card_id = null` và lưu kèm nội dung câu (`item`) để Nhật ký biết đã luyện câu nào.
+
+Hàm chung `recordAnswer()` trong `src/features/exercises/record.js` chọn một trong hai: câu có từ thì gọi `recordReview` **cho từng từ** (câu nối cặp gắn 4 từ thì ghi 4 lượt), không có từ thì gọi `logActivity` một lần.
+
+**Điểm `quality` (thang 0–5)** theo nguồn:
+
+| Nguồn | Đúng | Sai |
+|---|---|---|
+| Chấm thẻ | 4 (Đã nhớ), 5 (Đã thuộc) | 1 (Chưa nhớ) |
+| Luyện kỹ năng, bài tập, kiểm tra, hỏi đáp, trò chơi, Đấu trường | 4 | 2 |
+| Luyện nhớ và viết (tự viết, nghe viết…) | 4 | 1 |
+
+**`mode` quyết định lịch ôn có đổi không**:
+
+| `mode` | Tác động lên `card_state` | Dùng cho |
+|---|---|---|
+| `full` | Tính lại theo SM-2 đầy đủ (mục 3). Từ chưa có trạng thái thì được tạo mới. | Chấm thẻ trong buổi học thẻ |
+| `mastered` | Như `full` với điểm 5, rồi khoảng ôn ít nhất 21 ngày | Nút "Đã thuộc" |
+| `light` | Chỉ với từ đã học qua thẻ: lấy trung bình giữa trạng thái cũ và kết quả SM-2 (công thức ở mục 3). Từ chưa học thì không đổi. | Luyện kỹ năng, trò chơi, Đấu trường, luyện nhớ và viết |
+| `none` / `log` | Không đổi gì, chỉ ghi lượt | Thẻ ôn lại trong cùng buổi (`relearn`), tập viết theo mẫu, luyện tập và kiểm tra của bài |
+
+**Hoạt động (`activity`)**: mỗi nơi ghi một mã riêng, ví dụ `review`, `new`, `relearn` (thẻ), `practice-listen`, `practice-speak`… (luyện kỹ năng), `recall-write`, `recall-listen`… (luyện nhớ và viết), `exercise`, `test`, `qa`, `game` (mọi trò chơi, kể cả Đấu trường). Bảng ở mục 10.3 nói mã nào được gộp vào dòng kỹ năng nào.
+
+**Đấu trường**: mỗi câu người chơi trả lời gọi `onResult(cardId, đúng/sai)`. `games-page.js` chuyển thành `recordReview({ quality: đúng ? 4 : 2, activity: 'game', mode: 'light' })`. Chơi 2 người thì ghi câu của cả hai người; đấu với máy thì không ghi câu của máy. Số trận mỗi chế độ được cộng vào cài đặt `arena_played` khi trận kết thúc.
+
+### 10.3 Công thức từng khối trên trang
+
+Quy ước chung: **một lượt đúng** là lượt có `quality ≥ 3`. Ngày tính theo giờ máy, từ 0 giờ đến 0 giờ hôm sau (`dayKey`, `startOfDay`). Phút = `active_ms ÷ 60 000`, làm tròn.
+
+| Khối | Công thức | Hàm |
+|---|---|---|
+| **Vòng hôm nay** | Tỉ lệ = min(1, tổng `active_ms` của các buổi bắt đầu từ 0 giờ hôm nay ÷ (`session_minutes` × 60 000)). Chữ "Còn N phút" = max(1, `session_minutes` − phút hôm nay). | `timeTotals().today` |
+| **Chuỗi ngày** | Đếm lùi từng ngày liên tiếp có ít nhất một buổi `active_ms > 0`, tính theo ngày bắt đầu buổi. Hôm nay chưa học thì bắt đầu đếm từ hôm qua. | `streak()` |
+| **Tổng thời gian** | Tổng `active_ms` của mọi buổi | `timeTotals().all` |
+| **Bài hoàn thành** | Số bài có trạng thái `done` ÷ tổng số bài | `statusById` trong `loadAll` |
+| **Phút học 7 ngày** | Mỗi cột = tổng phút các buổi bắt đầu trong ngày đó. TB = tổng 7 cột ÷ 7. Đường kẻ ngang = mục tiêu phút. Cột đạt mục tiêu được tô đậm. | `dailySeries(…, 14)`, lấy 7 ngày cuối |
+| **Lịch học 5 tuần** | 35 ô, bắt đầu từ thứ hai của 4 tuần trước. Mức màu theo phút trong ngày: 0 phút → mức 0 (hoặc mức 1 nếu ngày đó có lượt trả lời); dưới 6 → 1; dưới 16 → 2; dưới 31 → 3; từ 31 → 4. Di chuột vào ô thấy "phút · số lượt ôn". | `render` trong `stats.js` |
+| **Từ vựng** | Mỗi từ được xếp một trạng thái: *Chưa học* (chưa có `card_state` hoặc chưa chấm lần nào), *Đã thuộc* (`interval_days ≥ 21`), còn lại là *Đang học*. "Đã học" = Đang học + Đã thuộc. | `cardStatus()`, `cardStatusCounts()` |
+| **Tỷ lệ nhớ đúng (4 tuần)** | Chia 28 ngày gần nhất thành 4 khối 7 ngày, khối cuối kết thúc hết hôm nay. Mỗi khối: số lượt đúng ÷ số lượt trong khối. Không có lượt nào thì hiện "–". | `weeklyAccuracy()` |
+| **Khả năng ghi nhớ** | Gộp **mọi lượt từ trước đến nay** theo `activity` (`accuracyByActivity()`), rồi cộng các mã thuộc cùng một kỹ năng theo bảng dưới. Tỷ lệ = đúng ÷ tổng. Dòng phụ: "N lượt · sai (tổng − đúng)". | `MEM_SKILLS` trong `stats.js` |
+
+Màu chung cho các tỷ lệ: **xanh** từ 80%, **hồng (màu chủ đạo)** từ 50% đến dưới 80%, **đỏ** dưới 50%, **xám** khi chưa có lượt nào.
+
+Dòng kỹ năng trong "Khả năng ghi nhớ" và các mã được gộp:
+
+| Dòng | Mã `activity` |
+|---|---|
+| Nhận mặt chữ (thẻ) | `review`, `new`, `relearn` |
+| Từ vựng và thanh điệu | `practice-vocab`, `practice-tones`, `practice-typing`, `practice` |
+| Học với hình ảnh | `practice-picture` |
+| Tập viết theo mẫu | `recall-copy` |
+| Tự viết từ nghĩa | `recall-write` |
+| Viết từ pinyin | `recall-pinyin`, `recall-missing` |
+| Nghe rồi viết | `recall-listen` |
+| Nhớ từ cũ | `recall-review` |
+| Cấu tạo chữ | `recall-compose`, `practice-parts` |
+| Nghe hiểu | `practice-listen` |
+| Nói | `practice-speak` |
+| Đọc hiểu và ghép câu | `practice-reading`, `practice-sentence` |
+| Hỏi đáp | `qa` |
+| Luyện dịch | `practice-translate` |
+| Đặt câu và viết câu | `recall-sentence`, `practice-compose` |
+| Bài tập và kiểm tra | `exercise`, `test` |
+| Trò chơi | `game` (gồm cả Đấu trường) |
+
+Mã không có trong bảng (ví dụ `recall-strokes`, luyện từng nét) vẫn được ghi và vẫn tính vào "Tỷ lệ nhớ đúng" và Nhật ký, nhưng không có dòng riêng.
+
+**Ví dụ.** Tuần này bạn chấm 30 thẻ (24 Đã nhớ, 6 Chưa nhớ) và chơi một trận Đua tốc độ với máy, trả lời 12 câu, sai 2. `review_events` có thêm 30 + 12 = 42 dòng, trong đó 24 + 10 = 34 dòng có `quality ≥ 3`. Cột "Tuần này" của Tỷ lệ nhớ đúng = 34 ÷ 42 ≈ 81% (xanh). Dòng "Trò chơi" trong Khả năng ghi nhớ tăng thêm 12 lượt, sai 2.
+
+### 10.4 Các thành phần
+
+| File | Vai trò |
+|---|---|
+| `src/db/schema.js` | Khai báo các kho IndexedDB và chỉ mục (`review_events` có chỉ mục `created_at`, `card_id`, `session_id`) |
+| `src/db/repo.js` | `recordReview`, `logActivity`, `undoReview` (nút Quay lại: trả `card_state` về như cũ và xoá dòng `review_events`), `getAll` |
+| `src/app.js` | `startTracking`: tạo và cập nhật dòng `study_sessions` |
+| `src/core/timer.js` | Đồng hồ: dừng khi ẩn tab hoặc không tương tác 2 phút |
+| `src/core/srs.js` | Công thức SM-2: `review`, `reviewLight`, `markMastered`, `cardStatus` |
+| `src/features/exercises/record.js` | `recordAnswer`: chọn ghi theo từ hay ghi lượt chung, đặt `quality` 4/2 |
+| `src/features/games/games-page.js` | Hàm `record` cho mọi trò chơi và Đấu trường |
+| `src/core/stats.js` | Hàm thuần tính số liệu: `timeTotals`, `dailySeries`, `streak`, `cardStatusCounts`, `weeklyAccuracy`, `accuracyByActivity` |
+| `src/features/stats/stats.js` | Trang Thống kê: đọc dữ liệu, gọi các hàm trên, vẽ các khối và bảng `MEM_SKILLS` |
 
 ## 11. Chấm nói và viết
 
@@ -281,6 +384,8 @@ Vào từ thẻ "Đấu trường 2 người" ở mục Trò chơi (`#/arena`). 
 | Săn kho báu | Mỗi người có bãi 3×3, giấu 2 bom, các ô còn lại là vàng. Trả lời đúng được tự chọn 1 ô để đào (đúng liền 3 câu được 2 ô), bằng chạm, chuột hoặc phím 3×3: Đỏ Q W E / A S D / Z X C, Xanh U I O / J K L / M , . Số trên ô vàng là số bom ở các ô sát bên. Có 3 ô vàng thẳng hàng (ngang, dọc, chéo) thì thắng. Trúng bom thì ô đó hỏng; khi chơi cùng lúc còn phải đứng yên 2 giây. |
 
 Câu hỏi luân phiên 3 dạng: nghĩa → chữ Hán, pinyin → chữ Hán, chữ Hán → nghĩa. Trên máy tính, Đỏ bấm Q W A S, Xanh bấm I O K L; chữ phím hiện ngay trên ô đáp án hoặc trên con cá.
+
+**Thống kê**: mỗi câu người chơi trả lời được ghi `quality` 4 (đúng) hoặc 2 (sai), `activity: 'game'`, `mode: 'light'` (chơi 2 người thì ghi câu của cả hai; đấu với máy thì không ghi câu của máy). Số trận mỗi chế độ lưu ở cài đặt `arena_played` và hiện trên thẻ ở trang Đấu trường. Chi tiết công thức ở mục 10.
 
 **Âm thanh trò chơi** (`src/ui/sfx.js`): các âm được tổng hợp bằng Web Audio, gồm đếm ngược, đúng, sai, chạy, tăng tốc, vấp, đấm, quay cần, nước bắn, cá chạy, đào đất, xu, bom, đổi lượt và chiến thắng. Nút loa trên thanh trên cùng của mọi trò chơi dùng để bật hoặc tắt (cài đặt `game_sound`). Khi tắt thì cả âm báo đúng/sai của các trò khác cũng im.
 

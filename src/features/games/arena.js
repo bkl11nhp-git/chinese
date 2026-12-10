@@ -160,7 +160,7 @@ function confetti(host) {
 }
 
 /** Một trận đấu trường. Trả về { el, destroy, pause, resume, active }. */
-export function arenaGame({ mode, cards, pool, onDone, onProgress, solo = false, turns = false }) {
+export function arenaGame({ mode, cards, pool, onDone, onProgress, onResult, solo = false, turns = false }) {
   const root = h('div', { class: ['duel', 'arena', `ar-${mode}`, solo ? 'solo' : '', turns ? 'turns' : ''] });
   // Bỏ từ chỉ là chú thích ngữ pháp "(bổ ngữ…)" hoặc có nhiều cách đọc: không hợp làm câu hỏi nhanh.
   const usable = (c) => clean(c.hanzi) && c.meaning && c.pinyin && !/^\(/.test(c.meaning) && !/\//.test(c.pinyin);
@@ -274,6 +274,8 @@ export function arenaGame({ mode, cards, pool, onDone, onProgress, solo = false,
     if (over || paused || p.lock || !started) return;
     p.lock = true;
     const dt = (performance.now() - p.t0) / 1000;
+    // Câu của người chơi (không tính máy) ghi vào lượt ôn để Thống kê cập nhật.
+    if (!(solo && s.k === 0)) onResult?.(p.q.c.id, o === p.q.right);
     if (o === p.q.right) {
       p.combo++;
       btn.classList.add('correct'); sfx('good'); navigator.vibrate?.(15);
