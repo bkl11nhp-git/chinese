@@ -399,7 +399,7 @@ body.duel-mode .focus { max-width: min(1180px, 100vw) !important; }
 .ar-vs { font-size: 13px; font-weight: 700; color: var(--muted); text-align: center; }
 
 /* Đấu với máy: bên máy thu thành thanh nhỏ phía trên, bên mình toàn màn hình */
-.duel.solo { grid-template-columns: none; grid-template-rows: auto auto minmax(0, 1fr); max-width: 720px; margin: 0 auto; }
+.duel.solo { grid-template-columns: none; grid-template-rows: auto auto minmax(0, 1fr); max-width: 720px; width: 100%; margin: 0 auto; box-sizing: border-box; }
 .duel.solo .du-side.bot { transform: none; display: flex; align-items: center; padding: 8px 14px; border-radius: 16px; }
 .duel.solo .du-side.bot > :not(.du-head) { position: absolute; visibility: hidden; pointer-events: none; width: 1px; height: 1px; overflow: hidden; }
 .duel.solo .du-side.bot .du-head { flex: 1; }
@@ -415,7 +415,7 @@ body.duel-mode .focus { max-width: min(1180px, 100vw) !important; }
 }
 
 /* Chơi lần lượt (điện thoại): người có lượt dùng cả màn hình, người kia thu thành thanh nhỏ */
-.duel.turns { display: flex; flex-direction: column; max-width: 720px; margin: 0 auto; }
+.duel.turns { display: flex; flex-direction: column; max-width: 720px; width: 100%; margin: 0 auto; box-sizing: border-box; }
 .duel.turns .du-side { transform: none; flex: 1; min-height: 0; }
 .duel.turns .du-side.idle { flex: none; display: flex; align-items: center; padding: 8px 14px; border-radius: 16px; opacity: .8; }
 .duel.turns .du-side.idle > :not(.du-head) { display: none; }
