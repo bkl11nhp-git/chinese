@@ -8,7 +8,7 @@ import { postcards, dailyPostcard } from '../../core/postcards.js';
 const storageKey = 'chinese.postcards.v1';
 
 function illustration(card) {
-  return h('img', { class: 'post-art', src: card.id === 'L02' ? './art/scenes/busy.webp' : './lessons/' + card.id + '.webp', alt: '', onerror: e => e.target.hidden = true });
+  return h('img', { class: 'post-art', src: card.id === 'L02' ? './art/backdrops/busy.webp' : './lessons/' + card.id + '.webp', alt: '', onerror: e => e.target.hidden = true });
 }
 
 function phrase(card, translated) {
@@ -22,7 +22,7 @@ function phrase(card, translated) {
 }
 
 export function createPostcard() {
-  const panel = h('section', { class: 'postcard', 'aria-label': 'Bưu thiếp mỗi ngày' });
+  const panel = h('section', { class: 'postcard px-box', 'aria-label': 'Bưu thiếp mỗi ngày' });
   const album = h('dialog', { class: 'post-album', 'aria-label': 'Album bưu thiếp' });
   const earned = new Map();
   function load() {
@@ -85,7 +85,7 @@ export function createPostcard() {
     }
     action.append(done
       ? h('div', { class: 'post-earned', tabindex: -1, role: 'status' }, icon('check'), card.word + ' · ' + card.answer + (earned.size === postcards.length ? ' · Đủ bộ 30 tranh!' : ' · Hẹn mai nhé!'))
-      : h('button', { class: 'btn primary block', onclick: quiz }, 'Đoán nghĩa nhận tranh', icon('chevron')));
+      : h('button', { class: 'btn tinted block', onclick: quiz }, 'Đoán nghĩa nhận tranh', icon('chevron')));
     panel.replaceChildren(
       h('div', { class: 'post-head' }, h('strong', {}, 'Bưu thiếp mỗi ngày'),
         h('button', { class: 'post-count', onclick: openAlbum }, icon('image'), 'Album ' + earned.size + '/' + postcards.length)),

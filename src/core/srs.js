@@ -4,6 +4,11 @@
 export const DAY_MS = 24 * 60 * 60 * 1000;
 export const MIN_EASE = 1.3;
 export const DEFAULT_EASE = 2.5;
+/** Khoảng ôn sau lần "Đã nhớ" thứ nhất và thứ hai. */
+export const FIRST_DAYS = 7;
+export const SECOND_DAYS = 14;
+/** Từ "Đã thuộc" hai lần liền: thôi ôn (hạn ôn đặt xa 100 năm, vẫn là số để đồng bộ JSON được). */
+export const RETIRED_DAYS = 36500;
 
 /** Trạng thái SRS ban đầu của một thẻ mới. */
 export function newCardState(cardId, now) {
@@ -28,6 +33,8 @@ export function review(state, quality, now) {
   }
 
   let { ease, interval_days, repetitions, lapses } = state;
+  // Từ đã thôi ôn mà quay lại (làm sai ở phần luyện tập): tính tiếp từ mốc 21 ngày.
+  if (state.retired) interval_days = MASTERED_DAYS;
 
   if (quality < 3) {
     // Nhớ sai: bắt đầu lại từ đầu, ngày mai ôn lại.
@@ -35,9 +42,10 @@ export function review(state, quality, now) {
     interval_days = 1;
     lapses += 1;
   } else {
-    if (repetitions === 0) interval_days = 1;
-    else if (repetitions === 1) interval_days = 6;
-    else interval_days = Math.round(interval_days * ease);
+    // Đã nhớ: lần đầu ôn sau 7 ngày, lần hai sau 14 ngày, sau đó tăng theo hệ số dễ.
+    if (repetitions === 0) interval_days = FIRST_DAYS;
+    else if (repetitions === 1) interval_days = SECOND_DAYS;
+    else interval_days = Math.max(SECOND_DAYS, Math.round(interval_days * ease));
     repetitions += 1;
   }
 
@@ -51,6 +59,8 @@ export function review(state, quality, now) {
     interval_days,
     repetitions,
     lapses,
+    mastered_streak: 0,
+    retired: false,
     due_at: now + interval_days * DAY_MS,
     last_reviewed_at: now,
   };
@@ -69,7 +79,7 @@ export function isDue(state, now) {
  */
 export function reviewLight(state, quality, now) {
   const full = review(state, quality, now);
-  if (state.last_reviewed_at == null) return { ...state };
+  if (state.last_reviewed_at == null || state.retired) return { ...state };
   const ease = Math.max(MIN_EASE, (state.ease + full.ease) / 2);
   const interval_days = Math.max(1, Math.round((state.interval_days + full.interval_days) / 2));
   return {
@@ -89,11 +99,13 @@ export function cardStatus(state) {
 }
 
 /**
- * "Đã thuộc": người học khẳng định đã thuộc từ này. Đưa thẳng vào nhóm đã thuộc
- * (khoảng ôn tối thiểu 21 ngày), ease không giảm. Vẫn ôn lại theo lịch để giữ trí nhớ.
+ * "Đã thuộc": lần đầu ôn lại sau ít nhất 21 ngày. Lần ôn đó vẫn bấm "Đã thuộc" (hai lần liền)
+ * thì từ thôi ôn hẳn (retired). Bấm "Đã nhớ" hoặc "Chưa nhớ" ở giữa thì đếm lại từ đầu.
  */
 export function markMastered(state, now) {
   const r = review(state, 5, now);
-  const interval_days = Math.max(MASTERED_DAYS, r.interval_days);
-  return { ...r, repetitions: Math.max(r.repetitions, 3), interval_days, due_at: now + interval_days * DAY_MS };
+  const mastered_streak = (state.mastered_streak || 0) + 1;
+  const retired = mastered_streak >= 2;
+  const interval_days = retired ? RETIRED_DAYS : Math.max(MASTERED_DAYS, r.interval_days);
+  return { ...r, repetitions: Math.max(r.repetitions, 3), mastered_streak, retired, interval_days, due_at: now + interval_days * DAY_MS };
 }

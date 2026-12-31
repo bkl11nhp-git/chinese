@@ -4,19 +4,19 @@ import { newCardState, review, isDue, DAY_MS, MIN_EASE } from '../src/core/srs.j
 const T0 = 1_700_000_000_000; // thời điểm cố định để test lặp lại được
 
 describe('srs.review', () => {
-  it('thẻ mới trả lời q=5 ba lần: khoảng cách 1, 6, rồi tăng theo ease', () => {
+  it('Đã nhớ ba lần: khoảng cách 7, 14, rồi tăng theo ease', () => {
     let s = newCardState('c1', T0);
-    s = review(s, 5, T0);
-    expect(s.interval_days).toBe(1);
+    s = review(s, 4, T0);
+    expect(s.interval_days).toBe(7);
     expect(s.repetitions).toBe(1);
 
-    s = review(s, 5, T0 + DAY_MS);
-    expect(s.interval_days).toBe(6);
+    s = review(s, 4, T0 + 7 * DAY_MS);
+    expect(s.interval_days).toBe(14);
     expect(s.repetitions).toBe(2);
 
     const easeBefore = s.ease;
-    s = review(s, 5, T0 + 7 * DAY_MS);
-    expect(s.interval_days).toBe(Math.round(6 * easeBefore));
+    s = review(s, 4, T0 + 21 * DAY_MS);
+    expect(s.interval_days).toBe(Math.round(14 * easeBefore));
     expect(s.repetitions).toBe(3);
   });
 

@@ -41,20 +41,21 @@ Dùng thuật toán lặp lại ngắt quãng, biến thể của SM-2. Mỗi th
 | Bấm | Kết quả |
 |---|---|
 | **Chưa nhớ** | Khoảng ôn về 1 ngày, hệ số dễ giảm mạnh, hiện lại sau 3 thẻ trong cùng buổi (tối đa 2 lần) |
-| **Đã nhớ** | Lần 1: 1 ngày → lần 2: 6 ngày → sau đó = khoảng cũ × hệ số dễ |
-| **Đã thuộc** | Khoảng ôn ít nhất 21 ngày |
+| **Đã nhớ** | Lần 1: 7 ngày → lần 2: 14 ngày → sau đó = khoảng cũ × hệ số dễ (14 → khoảng 35 ngày) |
+| **Đã thuộc** | Ôn lại sau 21 ngày. Đến lần ôn đó vẫn bấm **Đã thuộc** (hai lần liền) thì từ **không cần ôn nữa** |
 | **Quay lại** | Hoàn tác lần chấm trước |
 | **Bỏ qua** | Không ghi gì |
 
-Trạng thái: *Chưa học* (chưa chấm lần nào) → *Đang học* → *Đã thuộc* (khoảng ôn ≥ 21 ngày). Thẻ đã thuộc vẫn quay lại ôn theo lịch, và sai thì về lại *Đang học*.
+Trạng thái: *Chưa học* (chưa chấm lần nào) → *Đang học* → *Đã thuộc* (khoảng ôn ≥ 21 ngày). Thẻ đã thuộc vẫn quay lại ôn theo lịch, và sai thì về lại *Đang học*. Thẻ đã thôi ôn vẫn tính là *Đã thuộc*; nếu làm sai từ đó ở phần luyện tập thì từ được đưa lại vào hàng ôn và tính tiếp từ mốc 21 ngày. Nút trên thẻ ghi trước kết quả, ví dụ "ôn sau 7 ngày" hoặc "không ôn nữa".
 
 **Công thức** (`review()` trong `src/core/srs.js`). Điểm `q` theo thang 0–5: Chưa nhớ = 1, Đã nhớ = 4, Đã thuộc = 5. Từ mới bắt đầu với hệ số dễ `E = 2,5`, khoảng ôn `I = 0`, số lần nhớ liên tiếp `n = 0`.
 
 - Nếu `q < 3` (sai): `n = 0`, `I = 1` ngày, số lần quên `lapses + 1`.
-- Nếu `q ≥ 3` (đúng): `n = 0` → `I = 1`; `n = 1` → `I = 6`; từ lần 3 trở đi `I = làm tròn(I cũ × E)`. Sau đó `n + 1`.
+- Nếu `q ≥ 3` (đúng): `n = 0` → `I = 7`; `n = 1` → `I = 14`; từ lần 3 trở đi `I = max(14; làm tròn(I cũ × E))`. Sau đó `n + 1`. Hằng số `FIRST_DAYS = 7`, `SECOND_DAYS = 14`.
 - Hệ số dễ luôn được cập nhật: `E mới = max(1,3; E + 0,1 − (5 − q) × (0,08 + (5 − q) × 0,02))`. Ví dụ `q = 5` thì E tăng 0,1; `q = 4` thì E giữ nguyên; `q = 1` thì E giảm 0,54.
 - Ngày đến hạn `due_at = lúc chấm + I ngày`.
-- **Đã thuộc** (`markMastered`): tính như `q = 5`, rồi `I = max(21, I)` và `n` ít nhất 3.
+- **Đã thuộc** (`markMastered`): tính như `q = 5`, rồi `I = max(21, I)` và `n` ít nhất 3. Trường `mastered_streak` đếm số lần bấm Đã thuộc liền nhau (Đã nhớ hoặc Chưa nhớ đặt lại về 0). Đến 2 thì `retired = true` và `I = 36 500` ngày (`RETIRED_DAYS`, khoảng 100 năm), nên từ không bao giờ đến hạn. Dùng số lớn thay cho "vô hạn" để dữ liệu vẫn đồng bộ được.
+- Từ đã thôi ôn: tác động nhẹ không đổi gì. Nếu bị đưa lại vào hàng ôn rồi chấm, khoảng ôn tính tiếp từ 21 ngày và `retired` về `false`.
 - **Tác động nhẹ** (`reviewLight`, dùng cho luyện kỹ năng, trò chơi, luyện nhớ và viết): chỉ áp dụng cho từ đã chấm qua thẻ ít nhất một lần. Tính kết quả SM-2 đầy đủ như trên, rồi lấy trung bình với trạng thái cũ: `E = max(1,3; (E cũ + E mới) ÷ 2)`, `I = max(1; làm tròn((I cũ + I mới) ÷ 2))`. Không đổi `n` và `lapses`.
 
 Hoạt động khác ảnh hưởng đến lịch ôn:

@@ -1,28 +1,35 @@
-﻿.book-link, .book-result { display: flex; align-items: center; gap: 14px; padding: 10px; border-radius: 18px; background: var(--surface); box-shadow: var(--shadow); color: var(--ink); margin: 14px 0; }
-.book-link img { width: 31%; max-width: 156px; border-radius: 12px; }
-.book-link > span, .book-result > div { flex: 1; }
+﻿.book-link, .book-result { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: var(--r-lg); background: var(--glass-bg); box-shadow: var(--glass-shadow); color: var(--ink); margin: 14px 0; }
+.book-link .book-scene { width: 31%; max-width: 156px; border-radius: 12px; }
+.book-link .book-summary, .book-result > div { flex: 1; }
 .book-link strong, .book-link small, .book-body small, .book-nav small { display: block; }
-.book-link small, .book-nav small { color: var(--accent-ink); font-weight: 700; }
+.book-link small, .book-nav small { color: var(--accent-ink); font-weight: 800; font-size: 12px; letter-spacing: .04em; text-transform: uppercase; }
 .book-link strong { font-size: 18px; margin: 3px 0; }
-.book-link span span, .book-body small { font-size: 14px; color: var(--muted); }
-.book-link > svg { width: 20px; height: 20px; flex: none; }
+.book-summary > span, .book-body small { font-size: 14px; color: var(--muted); }
+.book-link > svg { width: 20px; height: 20px; flex: none; color: var(--muted); }
 .book-nav:not([hidden]), .book-line, .book-tools { display: flex; gap: 10px; align-items: center; justify-content: space-between; }
 .book-nav h2 { font-size: 19px; margin: 3px 0 0; }
 .book-nav .btn, .book-audio { flex: none; }
 .book-nav .han { font-size: 17px; color: var(--muted); }
 .book-body, .book-nav { max-width: 570px; margin: 0 auto 12px; }
-.book-scene { position: relative; border-radius: 20px; overflow: hidden; box-shadow: var(--shadow); aspect-ratio: 3/2; background: var(--surface-2); }
-.book-scene img { width: 100%; display: block; }
-.book-spot { position: absolute; bottom: 0; border: none; padding: 0; background: transparent; border-radius: 14px; cursor: pointer; }
-.book-spot.selected, .book-spot:focus-visible { box-shadow: inset 0 0 0 4px var(--accent-fill), inset 0 0 0 6px white; }
+.book-scene {
+  position: relative; display: block; border-radius: 20px; overflow: hidden;
+  box-shadow: var(--shadow); aspect-ratio: 3/2; background: #ffd295;
+}
+.book-scene.scene-park { background: #a2dd60; }
+.book-scene.scene-food, .book-scene.scene-study { background: #ffcc68; }
+.book-scene.scene-shop, .book-scene.scene-trip { background: #ffddba; }
+.book-scene.scene-travel { background: #ffe9a4; }
+.book-backdrop { width: 100%; display: block; }
+.book-items { position: absolute; inset: 56% 0 0; display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); grid-template-rows: minmax(0,1fr); align-items: center; }
+.book-items img { width: 100%; height: 100%; min-width: 0; min-height: 0; object-fit: contain; filter: drop-shadow(0 1px 1px #82462122); }
+.book-missing { font-size: 12px; text-align: center; color: #392021; }
+.book-spot { position: absolute; top: 56%; bottom: 0; width: 25%; border: none; padding: 0; background: transparent; border-radius: 14px; cursor: pointer; }
+.book-spot.selected, .book-spot:focus-visible { box-shadow: inset 0 0 0 3px var(--accent-fill), inset 0 0 0 5px white; }
 .book-spot.miss { background: #60203955; }
-.book-spot span { display: none; }
-.no-art .book-spot span { display: block; font-size: 13px; color: var(--ink); }
-.no-art img { visibility: hidden; }
 .book-labels { display: grid; grid-template-columns: repeat(4, 1fr); margin: 8px 0; }
 .book-labels .btn { padding: 4px 0; min-width: 0; font-size: clamp(16px, 5vw, 22px); color: var(--ink); }
 .book-labels .selected { background: var(--accent-soft); color: var(--accent-ink); }
-.book-detail { background: var(--surface); border-radius: 16px; padding: 14px 16px; line-height: 1.5; }
+.book-detail { background: var(--glass-bg); box-shadow: var(--glass-shadow); border: 1px solid var(--glass-border); border-radius: var(--r-lg); padding: 14px 16px; line-height: 1.5; }
 .book-detail .han { font-size: 21px; }
 .book-detail strong { color: var(--accent-ink); }
 .book-detail strong.han { font-size: 26px; }
@@ -31,19 +38,21 @@
 .book-tools .btn { padding-inline: 10px; }
 .book-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 14px; }
 .book-grid a { color: var(--ink); background: var(--surface); box-shadow: var(--shadow); border-radius: 14px; padding-bottom: 10px; overflow: hidden; }
-.book-grid img { width: 100%; display: block; margin-bottom: 8px; }
+.book-grid .book-scene { border-radius: 0; width: 100%; display: block; margin-bottom: 8px; }
 .book-grid strong, .book-grid small { padding-inline: 10px; }
 .book-result img { width: 60px; height: 60px; object-fit: contain; border-radius: 12px; }
-.pic img.word-art { border-radius: 18%; object-fit: contain; }
+
 .pic-stage .pic-big:has(.word-art) { width: min(210px, 100%); height: 164px; }
 .pic-opt .pic:has(.word-art) { width: min(105px, 100%); height: 88px; }
 .td-side > .book-link { order: 3; }
 @media (max-width: 380px) {
-  .book-link { gap: 8px; }
-  .book-link span span { font-size: 12px; }
+  .book-link { gap: 8px; padding: 12px; }
+  .book-link strong { font-size: 16px; }
+  .book-link small { letter-spacing: 0; font-size: 11px; }
+  .book-summary > span { font-size: 12px; }
   .book-nav .han { display: block; }
 }
-.book-link, .book-grid a { text-decoration: none; border: 1px solid var(--line); }
+.book-link, .book-grid a { text-decoration: none; border: 1px solid var(--glass-border); }
 .book-link:focus-visible, .book-grid a:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
 .book-link:active, .book-grid a:active { transform: scale(.985); }
 .book-grid a { position: relative; }
@@ -66,5 +75,8 @@
   .book-detail strong.han { font-size: 21px; }
   .book-line + .book-line { margin-top: 6px; padding-top: 6px; }
   .focus:has(.book-body) .focus-footer { padding-top: 6px; padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
-  .focus:has(.word-art) .focus-footer { background: var(--bg); }
+
 }
+.focus:has(.pic-stage, .pic-grid, .ask-card .pic) .focus-footer { background: var(--bg); }
+.pic .word-art { filter: drop-shadow(0 1px 1px rgba(93, 50, 24, .16)); }
+.pic .word-art[src$="busy.webp"] { border-radius: 12px; }

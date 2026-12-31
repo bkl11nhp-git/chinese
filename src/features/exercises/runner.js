@@ -186,7 +186,7 @@ export function exerciseRunner({ shell, exercises, mode = 'practice', rate = 1, 
       const opts = ex.options.map((o, k) => h('button', {
         class: ['chip', ex.optionPics ? 'pic-opt' : isHan(o) ? 'han' : ''], type: 'button', dataset: { v: o }, 'aria-label': ex.optionPics ? 'Hình' : null,
         onclick: () => { picked = o; opts.forEach((b) => b.classList.toggle('selected', b.dataset.v === o)); setReady(true); if (isHan(o) && !ex.optionPics) speak(o, rate); },
-      }, ex.optionPics ? picture(o) : o));
+      }, ex.optionPics ? picture(o, { cardId: ex.optionIds?.[k] }) : o));
       if (ex.type === 'listen') {
         const play = () => speak(ex.speak, rate);
         body.append(
@@ -321,7 +321,7 @@ export function exerciseRunner({ shell, exercises, mode = 'practice', rate = 1, 
     } else if (ex.type === 'study') {
       // Thẻ xem từ mới: chữ, pinyin, nghĩa, nghe, thứ tự nét (không chấm điểm).
       body.append(h('div', { class: 'study-card' },
-        picture(ex.hanzi, { cls: 'pic-fc' }),
+        picture(ex.hanzi, { cls: 'pic-fc', cardId: ex.card_ids?.[0] }),
         h('div', { class: 'sc-word han', lang: 'zh-CN' }, ex.hanzi),
         h('div', { class: 'sc-py' }, ex.pinyin, h('button', { class: 'btn tinted icon-only', type: 'button', 'aria-label': 'Nghe', onclick: () => speak(ex.hanzi, rate) }, icon('speaker'))),
         h('div', { class: 'sc-vi' }, ex.meaning),
@@ -373,7 +373,7 @@ export function exerciseRunner({ shell, exercises, mode = 'practice', rate = 1, 
       const hint = m === 'meaning' ? ask('Nghĩa', h('div', { class: 'ask-main' }, ex.meaning))
         : m === 'pinyin' ? ask('Pinyin', h('div', { class: 'ask-main py' }, ex.pinyin))
         : m === 'listen' ? ask('Nghe', h('div', { class: 'ask-listen' }, h('button', { class: 'btn primary listen-btn', type: 'button', 'aria-label': 'Nghe lại', onclick: () => speak(ex.hanzi, rate) }, icon('speaker')), h('button', { class: 'btn ghost', type: 'button', onclick: () => speak(ex.hanzi, 0.5) }, 'Nghe chậm')))
-        : m === 'picture' ? ask('Hình', picture(ex.pic, { cls: 'pic-big' }))
+        : m === 'picture' ? ask('Hình', picture(ex.pic, { cls: 'pic-big', cardId: ex.card_ids?.[0] }))
         : m === 'trace' ? ask('Viết theo mẫu', h('div', { class: 'ask-main py' }, ex.pinyin, sayBtn), h('div', { class: 'ask-sub' }, ex.meaning))
         : h('div', { class: 'hw-hint' }, h('span', { class: 'hw-py' }, ex.pinyin), sayBtn);
       if (m === 'listen') setTimeout(() => speak(ex.hanzi, rate), 300);
@@ -507,7 +507,7 @@ function picLabel(ex) {
 function picBlock(ex) {
   if (ex.scene) return h('div', { class: 'pic-stage scene' }, scenePicture(ex.scene));
   if (ex.pics) return h('div', { class: 'pic-stage strip' }, ex.pics.map((w) => picture(w)));
-  if (ex.pic && ex.type !== 'draw') return h('div', { class: 'pic-stage' }, picture(ex.pic, { cls: 'pic-big' }));
+  if (ex.pic && ex.type !== 'draw') return h('div', { class: 'pic-stage' }, picture(ex.pic, { cls: 'pic-big', cardId: ex.card_ids?.[0] }));
   return null;
 }
 

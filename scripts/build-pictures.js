@@ -43,5 +43,6 @@ const icons = {};
 for (const n of [...names].sort()) icons[n] = OWN[n] || SKIN(n).body;
 const vocab = ['hanngu1', 'hanngu2'].flatMap((f) => readFileSync(new URL(`../data/vocab/${f}.csv`, import.meta.url), 'utf8').split(/\r?\n/).slice(1).map((l) => l.split(',')[1]).filter(Boolean));
 const unknown = Object.keys(words).filter((w) => !vocab.includes(w));
-writeFileSync(new URL('../src/features/pictures/pics.json', import.meta.url), JSON.stringify({ words, icons }));
+writeFileSync(new URL('../src/features/pictures/pics.json', import.meta.url), JSON.stringify({ words }));
+writeFileSync(new URL('../src/features/pictures/icons.json', import.meta.url), JSON.stringify(icons));
 console.log(`${Object.keys(words).length} từ có hình / ${new Set(vocab).size} từ; ${names.size} icon; ${(JSON.stringify(icons).length / 1024).toFixed(0)} KB`, unknown.length ? `\nkhông thấy trong từ vựng: ${unknown.join(' ')}` : '');

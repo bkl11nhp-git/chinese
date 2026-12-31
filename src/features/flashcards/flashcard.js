@@ -48,7 +48,7 @@ export function flashcard({ card, state, kind, settings, onGrade, onBack = null,
 
   const pinyinSlot = h('div', { class: 'pinyin' });
   const back = h('div', { class: 'back hidden' },
-    picture(card.hanzi, { cls: 'pic-fc' }),
+    picture(card.hanzi, { cls: 'pic-fc', cardId: card.id }),
     h('div', { class: 'meaning' }, card.meaning),
     card.pos || card.han_viet ? h('div', { class: 'muted small' }, [card.pos ? `(${card.pos})` : '', card.han_viet ? `Hán Việt: ${card.han_viet}` : ''].filter(Boolean).join(' · ')) : null,
     exampleBlock(example || (card.example ? { zh: card.example, vi: card.example_meaning, pinyin: card.example_pinyin } : null), card.hanzi, rate, dict),
@@ -62,12 +62,12 @@ export function flashcard({ card, state, kind, settings, onGrade, onBack = null,
 
   const now = Date.now();
   const base = state || newCardState(card.id, now);
-  const nextInterval = (g) => (g.grade === 'mastered' ? markMastered(base, now) : review(base, g.q, now)).interval_days;
+  const nextState = (g) => (g.grade === 'mastered' ? markMastered(base, now) : review(base, g.q, now));
   const grades = h('div', { class: 'grades hidden', role: 'group', 'aria-label': 'Bạn nhớ từ này thế nào?' },
     GRADES.map((g) => h('button', {
       class: ['btn', g.cls], type: 'button', 'aria-keyshortcuts': g.key,
       onclick: () => grade(g),
-    }, icon(g.icon), g.label, kind === 'relearn' ? null : h('small', {}, g.grade === 'again' ? 'ôn lại ngay' : `ôn sau ${intervalText(nextInterval(g))}`))));
+    }, icon(g.icon), g.label, kind === 'relearn' ? null : h('small', {}, g.grade === 'again' ? 'ôn lại ngay' : nextState(g).retired ? 'không ôn nữa' : `ôn sau ${intervalText(nextState(g).interval_days)}`))));
   const navRow = h('div', { class: 'card-nav' },
     h('button', { class: 'btn ghost', type: 'button', disabled: !onBack, onclick: () => onBack?.(), 'aria-keyshortcuts': 'ArrowLeft' }, icon('back'), 'Quay lại'),
     h('button', { class: 'btn ghost', type: 'button', disabled: !onSkip, onclick: () => { if (!graded && onSkip) { graded = true; onSkip(); } }, 'aria-keyshortcuts': 'ArrowRight' }, 'Bỏ qua', icon('chevron')));

@@ -480,6 +480,8 @@
 机会=four-leaf-clover
 记=memo+brain
 记住=brain
+块（元）=yen-banknote+flag-cn
+开（药）=memo+pill
 块=chocolate-bar
 散步=person-walking+deciduous-tree
 晒=sun+t-shirt

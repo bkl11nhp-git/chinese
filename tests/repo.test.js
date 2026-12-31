@@ -24,8 +24,8 @@ describe('repo', () => {
   it('chấm thẻ cập nhật due_at và ghi review_event', async () => {
     await repo.importContent({ cards: [card('v1')], lessons: [], exercises: [] });
     const { state } = await repo.recordReview({ cardId: 'v1', quality: 5, activity: 'new', now: T0 });
-    expect(state.due_at).toBe(T0 + DAY_MS);
-    expect((await repo.get('card_state', 'v1')).due_at).toBe(T0 + DAY_MS);
+    expect(state.due_at).toBe(T0 + 7 * DAY_MS);
+    expect((await repo.get('card_state', 'v1')).due_at).toBe(T0 + 7 * DAY_MS);
     expect(await repo.count('review_events')).toBe(1);
   });
 

@@ -104,7 +104,8 @@ describe('luyện dịch', () => {
 });
 
 describe('nhìn hình', () => {
-  const { words, icons } = JSON.parse(readFileSync('src/features/pictures/pics.json', 'utf8'));
+  const icons = JSON.parse(readFileSync('src/features/pictures/icons.json', 'utf8'));
+  const { words } = JSON.parse(readFileSync('src/features/pictures/pics.json', 'utf8'));
   it('mọi từ trỏ tới icon có thật', () => {
     for (const [w, names] of Object.entries(words)) for (const n of names) expect(icons[n], `${w}: ${n}`).toBeTruthy();
   });

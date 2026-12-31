@@ -1,4 +1,5 @@
 ﻿import { chapters } from '../../core/chapters.js';
+import { pictureKey } from '../../core/pictures.js';
 import { shuffle } from '../../core/exercises.js';
 import { h, mount } from '../../ui/dom.js';
 import { icon } from '../../ui/icons.js';
@@ -12,17 +13,28 @@ function best(c) {
   try { return localStorage.getItem(key(c)); } catch { return null; }
 }
 const link = c => '#/practice/storybook?chapter=' + c.id;
+function sceneArt(chapter, preview = false) {
+  const el = h('span', { class: ['book-scene', 'scene-' + chapter.id], 'aria-hidden': 'true' });
+  const loading = preview ? 'lazy' : 'eager';
+  el.append(h('img', { class: 'book-backdrop', src: chapter.image, alt: '', loading }),
+    h('span', { class: 'book-items' }, chapter.words.map(w =>
+      h('img', { src: w.image, alt: '', loading, onerror: e => {
+        e.target.replaceWith(h('span', { class: 'book-missing' }, w.vi));
+      } }))));
+  return el;
+}
+
 export function bookLink(cards, relatedOnly = false) {
-  const words = new Set(cards.map(c => c.hanzi));
+  const words = new Set(cards.map(c => pictureKey(c.hanzi, c.id)));
   const hits = c => c.words.filter(w => words.has(w.word)).length;
   const byLesson = chapters.filter(hits).sort((a,b) => hits(b) - hits(a));
   if (relatedOnly && !byLesson.length) return null;
   const chapter = byLesson.find(c => best(c) !== '4') || byLesson[0] || chapters[0];
   const complete = chapters.filter(c => best(c) === '4').length;
-  return h('a', { class: 'book-link', href: link(chapter) },
-    h('img', { src: chapter.image, alt: '' }),
-    h('span', {}, h('small', {}, 'Sách tranh · ' + complete + '/' + chapters.length + ' chủ đề'), h('strong', {}, chapter.title),
-      h('span', {}, 'Chạm để nghe và tìm từ')), icon('chevron'));
+  return h('a', { class: 'book-link glass', href: link(chapter) },
+    sceneArt(chapter, true),
+    h('span', { class: 'book-summary' }, h('small', {}, 'Sách tranh · ' + complete + '/' + chapters.length), h('strong', {}, chapter.title),
+      h('span', {}, 'Nghe và tìm từ')), icon('chevron'));
 }
 
 export function renderBook(root, ctx, query) {
@@ -36,12 +48,12 @@ export function renderBook(root, ctx, query) {
   const audio = text => h('button', { class: 'btn tinted book-audio', 'aria-label': 'Nghe ' + text, onclick: () => say(text) }, icon('speaker'));
   const body = h('div', { class: 'book-body' });
   const nav = h('div', { class: 'book-nav' },
-    h('div', {}, h('small', {}, 'Sách tranh · Trang ' + (index + 1) + '/' + chapters.length), h('h2', {}, chapter.title, ' ', h('span', { class: 'han', lang: 'zh-CN' }, chapter.zh))),
+    h('div', {}, h('small', {}, 'Sách tranh · ' + (index + 1) + '/' + chapters.length), h('h2', {}, chapter.title, ' ', h('span', { class: 'han', lang: 'zh-CN' }, chapter.zh))),
     btn('Mục lục', contents));
   shell.main.append(nav, body);
   mount(root, shell.el);
-  const scene = h('div', { class: 'book-scene' }, h('img', { src: chapter.image, alt: chapter.title,
-    onerror: () => scene.classList.add('no-art') }));
+  const scene = sceneArt(chapter);
+  scene.removeAttribute('aria-hidden');
   const detail = h('div', { class: 'book-detail', 'aria-live': 'polite' });
   const seen = new Set();
   let queue, mistakes, turn, answered;
@@ -53,7 +65,7 @@ export function renderBook(root, ctx, query) {
     nav.hidden = true;
     body.replaceChildren(h('h2', {}, 'Sách tranh'), h('div', { class: 'book-grid' }, chapters.map((c,i) =>
       h('a', { href: link(c), onclick: e => { if (c === chapter) { e.preventDefault(); learn(); } } },
-        h('img', { src: c.image, alt: '' }), h('span', { class: 'book-page' }, i + 1), h('strong', {}, c.title),
+        sceneArt(c, true), h('span', { class: 'book-page' }, i + 1), h('strong', {}, c.title),
         h('small', {}, best(c) == null ? '4 từ · 4 câu' : 'Tốt nhất ' + best(c) + '/4')))));
     shell.setFooter(btn('Trở lại trang ' + (index + 1), learn));
   }
@@ -61,8 +73,8 @@ export function renderBook(root, ctx, query) {
   function hotspots(select) {
     scene.querySelectorAll('button').forEach(b => b.remove());
     words.forEach((w, i) => scene.append(h('button', { class: 'book-spot',
-      style: { left: w.left + '%', width: w.width + '%', top: chapter.top + '%' },
-      'aria-label': w.vi, onclick: e => select(w, e.currentTarget) }, h('span', {}, w.vi))));
+      style: { left: (i * 25) + '%' },
+      'aria-label': w.vi, onclick: e => select(w, e.currentTarget) })));
   }
 
   function learn() {

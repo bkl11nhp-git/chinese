@@ -1,10 +1,7 @@
 ﻿.postcard {
   order: 1;
   overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--surface) 80%, white);
-  border-radius: 22px;
-  background: var(--surface);
-  box-shadow: var(--shadow);
+  border-radius: var(--r-lg);
 }
 .post-head, .post-foot, .post-phrase, .post-count, .post-earned {
   display: flex;
@@ -12,7 +9,7 @@
   justify-content: space-between;
   gap: 8px;
 }
-.post-head { padding: 3px 16px; }
+.post-head { padding: 4px 16px; }
 .post-count {
   background: transparent;
   color: var(--accent-ink);
@@ -22,7 +19,7 @@
   font-size: 13px;
   font-weight: 700;
 }
-.post-count svg { width: 18px; }
+.post-count svg { width: 18px; height: 18px; }
 .post-art:not([hidden]) { display: block; width: 100%; }
 .post-phrase { padding: 12px 16px; }
 .post-phrase .han { font-size: clamp(21px, 6vw, 26px); font-weight: 650; line-height: 1.4; }
@@ -48,3 +45,4 @@
   .post-head { padding-inline: 10px; font-size: 14px; }
   .post-count { font-size: 12px; gap: 4px; }
 }
+.post-art[src$="busy.webp"] { aspect-ratio: 3 / 1; object-fit: cover; object-position: center 51%; }

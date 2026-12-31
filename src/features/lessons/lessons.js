@@ -174,7 +174,7 @@ export async function renderLesson(root, ctx, { params }) {
       const s = cardStatus(data.statesById.get(c.id));
       const weak = marks.get(c.hanzi) === 'weak';
       return h('li', {}, h('div', { class: ['item', weak ? 'vocab-weak' : ''] },
-        h('span', { class: 'vocab-pic' }, picture(c.hanzi)),
+        h('span', { class: 'vocab-pic' }, picture(c.hanzi, { cardId: c.id })),
         h('span', { class: 'han', lang: 'zh-CN', style: { fontSize: '28px', minWidth: '2.4em' } }, c.hanzi),
         h('span', { style: { flex: 1, minWidth: 0 } },
           h('div', { style: { color: 'var(--accent-ink)', fontWeight: 700 } }, c.pinyin),
