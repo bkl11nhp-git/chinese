@@ -2,7 +2,7 @@
 // - Trang (navigation): mạng trước, mất mạng thì dùng bản đã lưu.
 // - File build có mã băm và font Google: cache trước. Ảnh/đồ họa/icon: mạng trước, mất mạng dùng cache.
 // Đổi VERSION khi cần xóa cache cũ.
-const VERSION = 'v8'; // v8: file tiếng mới (giọng Edge), xoá bộ đệm file cũ
+const VERSION = 'v9'; // v8–v9: file tiếng mới (giọng Edge), xoá bộ đệm file cũ
 const CACHE = `chinese-study-${VERSION}`;
 const PRECACHE = ['./', './index.html', './manifest.webmanifest', './icons/icon.svg', './icons/icon-192.png'];
 

@@ -8,7 +8,7 @@
 Cần mạng khi tạo. Giọng đọc theo ngữ cảnh nên đúng thanh điệu, kể cả biến điệu (你好, 一个, 不是).
 Từ một chữ có nhiều cách đọc (长, 了, 得…): nếu cách đọc mặc định khác pinyin trong sách thì đọc bằng chữ đồng âm
 chỉ có một cách đọc, để máy đọc đúng âm của sách.
---force: tạo lại cả file đã có (mặc định bỏ qua file đã có).
+--force: tạo lại cả file đã có (mặc định bỏ qua file đã có). --only-male: chỉ làm câu giọng nam.
 """
 import asyncio, json, os, sys, unicodedata
 import edge_tts
@@ -18,7 +18,11 @@ from pypinyin.constants import PINYIN_DICT
 src, out = sys.argv[1:3]
 FORCE = '--force' in sys.argv
 FEMALE, MALE = 'zh-CN-XiaoxiaoNeural', 'zh-CN-YunxiNeural'
+# Yunxi mặc định đọc nhanh hơn Xiaoxiao: chậm lại để hai giọng cùng nhịp, người học nghe kịp.
+RATE = {FEMALE: '+0%', MALE: '-12%'}
+ONLY_MALE = '--only-male' in sys.argv
 items = json.load(open(src, encoding='utf8'))
+if ONLY_MALE: items = [x for x in items if x['male']]
 
 def norm(p):
     return unicodedata.normalize('NFC', p.strip().lower())
@@ -51,7 +55,8 @@ async def one(it, sem, stats):
         for attempt in range(4):
             try:
                 data = b''
-                comm = edge_tts.Communicate(text, MALE if it['male'] else FEMALE)
+                voice = MALE if it['male'] else FEMALE
+                comm = edge_tts.Communicate(text, voice, rate=RATE[voice])
                 async for ch in comm.stream():
                     if ch['type'] == 'audio': data += ch['data']
                 if not data: raise RuntimeError('rỗng')

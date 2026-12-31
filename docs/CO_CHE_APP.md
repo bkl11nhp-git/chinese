@@ -293,7 +293,7 @@ Mã không có trong bảng (ví dụ `recall-strokes`, luyện từng nét) v�
 - **iPhone, iPad và máy không có giọng tiếng Trung**: phát file tiếng đóng sẵn (từ vựng, câu bài khóa, ví dụ, bài đọc; câu hội thoại có thêm giọng nam).
 - **iPhone, từ không có file** (vd từ người dùng tự thêm như 女儿): nếu chưa nạp được giọng tiếng Trung của máy, Safari sẽ đọc bằng giọng mặc định (nghe như tiếng Pháp/Anh). Khi đó dùng giọng trực tuyến trước; mất mạng thì ghép file của từng chữ; cuối cùng mới tới giọng máy.
 - **Cài đặt → Giọng đọc** (`tts_source`), mặc định **Tự động**:
-  1. Có **file thu sẵn** trong app thì phát file. File được tạo bằng giọng thần kinh Microsoft Edge: Xiaoxiao (nữ), Yunxi (nam, cho câu hội thoại). Giọng đọc theo ngữ cảnh nên đúng thanh điệu và biến điệu (你好, 一个, 不是).
+  1. Có **file thu sẵn** trong app thì phát file. File được tạo bằng giọng thần kinh Microsoft Edge: Xiaoxiao (nữ), Yunxi (nam, cho câu hội thoại; đọc chậm hơn mặc định 12% vì giọng này vốn nhanh hơn giọng nữ). Giọng đọc theo ngữ cảnh nên đúng thanh điệu và biến điệu (你好, 一个, 不是).
   2. Không có file (từ tự thêm…) mà máy có giọng tiếng Trung **chuẩn** thì dùng giọng máy. Giọng chuẩn là giọng thần kinh, tên có Natural, Online, Neural, Google, Premium, Enhanced, Siri; ví dụ Edge "Microsoft Xiaoxiao Online (Natural)", Chrome "Google 普通话".
   3. Không có thì dùng **giọng trực tuyến**: Youdao trước, Google dịch sau.
   4. Cuối cùng mới tới giọng máy đời cũ (Windows Huihui, Kangkang, Yaoyao, eSpeak). Các giọng này hay đọc sai thanh và ngắt chữ.
