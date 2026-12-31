@@ -1,7 +1,8 @@
 // Hình minh họa từ vựng (Fluent Emoji, gói sẵn trong app nên dùng được khi offline). Gói hình tải riêng khi cần.
 
 import { h } from '../../ui/dom.js';
-import { picOf } from '../../core/pictures.js';
+import { wordArt } from '../../core/chapters.js';
+import { picOf, cleanWord } from '../../core/pictures.js';
 
 let pack = null;
 let loading = null;
@@ -17,6 +18,14 @@ function iconUrl(name) {
 }
 
 function fill(el, hanzi) {
+  const src = wordArt.get(cleanWord(hanzi));
+  if (src && !el.dataset.fallback) {
+    el.replaceChildren(h('img', { class: 'pic-main word-art', src, alt: '', draggable: false, onerror: () => {
+      el.dataset.fallback = 'true';
+      fill(el, hanzi);
+    } }));
+    return true;
+  }
   const names = pack && picOf(pack.words, hanzi);
   if (!names) return false;
   el.replaceChildren(...names.map((n, i) => h('img', { class: i ? 'pic-sub' : 'pic-main', src: iconUrl(n), alt: '', draggable: false })));

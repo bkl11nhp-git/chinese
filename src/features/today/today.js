@@ -2,6 +2,9 @@
 // Không có thông báo trách móc khi bỏ ngày.
 
 import { journalLink } from '../journal/journal.js';
+import { bookLink } from '../pictures/storybook.js';
+import { createPostcard } from './postcard.js';
+import '../../styles/postcard.css';
 import { h, mount } from '../../ui/dom.js';
 import { icon, badgeIcon } from '../../ui/icons.js';
 import { newLearnedToday, timeTotals, streak, formatDuration, startOfDay } from '../../core/stats.js';
@@ -44,6 +47,7 @@ export async function render(root, ctx) {
   const ring = goalRing(totals.today / 60000, s.session_minutes);
 
   const roadmap = await roadmapCard(ctx, data, { due, now, dayEvents: events });
+  const postcard = createPostcard();
 
   mount(root,
     h('div', { class: 'large-title' },
@@ -66,6 +70,7 @@ export async function render(root, ctx) {
             h('a', { class: 'btn tinted big block', href: '#/session' }, icon('cards'), nothingToDo ? 'Học thêm thẻ' : 'Học thẻ'),
             recentN > 0 ? h('a', { class: 'btn tinted big block', href: '#/practice/qa?scope=recent' }, icon('chat'), `Hỏi đáp từ vừa học (${recentN})`) : null)),
 
+        postcard.panel,
         active ? h('a', { class: 'lesson-card td-lesson', href: `#/lesson/${encodeURIComponent(active.id)}` },
           h('span', { class: 'thumb' }, h('img', { src: `./lessons/${encodeURIComponent(active.id)}.webp`, alt: '', onerror: (e) => e.target.remove() })),
           h('span', { class: 'info' },
@@ -75,12 +80,14 @@ export async function render(root, ctx) {
             h('span', { class: ['bar', 'thin', activeSt.status === 'done' ? 'good' : ''] }, h('span', { style: { width: `${activeSt.total ? (activeSt.learned / activeSt.total) * 100 : 0}%` } }))),
           icon('chevron')) : null,
 
+        bookLink(active ? active.vocab_ids.map(id => data.cardsById.get(id)).filter(Boolean) : data.cards),
         h('section', { class: 'card px-box week-card' },
           h('div', { class: 'row between nowrap' },
             h('div', {}, h('div', { class: 'q-type' }, 'Tuần này'), h('strong', { class: 'week-total' }, `${formatDuration(totals.week)} · ${doneLessons}/${data.lessons.length} bài xong`))),
           h('div', { class: 'week-strip' }, weekDays(sessions, now))),
         journalLink(events, totals.today / 60000)),
       roadmap));
+  return postcard.dispose;
 }
 
 /** Lộ trình trong ngày: chọn kiểu học + thời lượng, danh sách bước tự đánh dấu khi làm xong. */

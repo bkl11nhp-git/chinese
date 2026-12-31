@@ -2,6 +2,7 @@
 // 1. Học từ mới → 2. Nghe bài (MP3 của sách) → 3. Luyện tập → 4. Kiểm tra cuối bài.
 
 import { nextLessonStep } from '../../core/lessons.js';
+import { bookLink } from '../pictures/storybook.js';
 import { h, mount, toast, noteLines } from '../../ui/dom.js';
 import { cue } from '../../ui/feedback.js';
 import { icon } from '../../ui/icons.js';
@@ -146,7 +147,8 @@ export async function renderLesson(root, ctx, { params }) {
       h('div', { style: { margin: '14px 0 4px' } }, statusBadge(st.status)),
       h('div', { class: 'bar', style: { margin: '12px 0 18px' }, role: 'progressbar', 'aria-label': 'Từ đã học', 'aria-valuenow': st.learned, 'aria-valuemax': st.total },
         h('span', { style: { width: `${st.total ? (st.learned / st.total) * 100 : 0}%` } })),
-      primary)),
+      primary),
+      bookLink(cards, true)),
     h('div', { class: 'lp-main' },
 
     h('div', { class: 'section-title' }, 'Các bước'),

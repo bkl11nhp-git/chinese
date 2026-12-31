@@ -1,0 +1,50 @@
+﻿.postcard {
+  order: 1;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--surface) 80%, white);
+  border-radius: 22px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.post-head, .post-foot, .post-phrase, .post-count, .post-earned {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.post-head { padding: 3px 16px; }
+.post-count {
+  background: transparent;
+  color: var(--accent-ink);
+  border: 0;
+  padding: 0;
+  min-height: 44px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.post-count svg { width: 18px; }
+.post-art:not([hidden]) { display: block; width: 100%; }
+.post-phrase { padding: 12px 16px; }
+.post-phrase .han { font-size: clamp(21px, 6vw, 26px); font-weight: 650; line-height: 1.4; }
+.post-phrase mark { color: var(--accent-ink); border-radius: 6px; background: var(--accent-soft); }
+.post-phrase .btn { flex: 0 0 44px; height: 44px; border-radius: 50%; padding: 0; }
+.post-py { font-size: 14px; color: var(--muted); margin-top: 2px; }
+.post-vi { margin-top: 6px; font-size: 15px; }
+.post-action { padding: 0 16px 14px; font-size: 14px; scroll-margin-bottom: 150px; }
+.post-options { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+.post-options .btn { flex: 1 0 auto; padding: 8px 10px; font-size: 14px; }
+.post-earned, .post-foot { border-top: 1px dashed var(--line-strong); padding-top: 12px; color: var(--accent-ink); }
+.post-earned { justify-content: center; font-weight: 700; }
+.post-album { padding: 0 16px 16px; max-height: 80dvh; overscroll-behavior: contain; background: var(--surface); }
+.post-album .post-head { position: sticky; top: 0; background: var(--surface); z-index: 1; padding: 4px 0; }
+.post-album article { border: 1px solid var(--line); border-radius: 16px; overflow: hidden; margin-top: 14px; }
+.post-foot { margin: 0 16px 12px; font-size: 14px; }
+@media (prefers-reduced-motion: no-preference) {
+  .post-earned { animation: post-arrive .32s ease-out; }
+  @keyframes post-arrive { from { opacity: 0; transform: translateY(6px); } }
+}
+.post-earned svg { width: 20px; height: 20px; flex: none; }
+@media (max-width: 360px) {
+  .post-head { padding-inline: 10px; font-size: 14px; }
+  .post-count { font-size: 12px; gap: 4px; }
+}

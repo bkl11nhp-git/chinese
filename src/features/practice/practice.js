@@ -7,6 +7,7 @@ import { focusShell, returnTarget } from '../../ui/focus.js';
 import { cue } from '../../ui/feedback.js';
 import { ttsSupported } from '../../ui/speech.js';
 import { SKILLS, buildSkillSet, qaPairs } from '../../core/practice.js';
+import { wordArt } from '../../core/chapters.js';
 import { freshOrder, markSeen } from '../../core/variety.js';
 import { recordAnswer } from '../exercises/record.js';
 import { startOrResume, resumeOpts, clearResume } from '../exercises/resume.js';
@@ -14,6 +15,7 @@ import { buildDictionary, segmentSentence } from '../../core/segment.js';
 import { exerciseRunner } from '../exercises/runner.js';
 import { resultView, reviewWords, answerList } from '../exercises/result-view.js';
 import { loadDecomp } from '../../ui/char-anatomy.js';
+import { bookLink, renderBook } from '../pictures/storybook.js';
 import { loadPictures } from '../pictures/pictures.js';
 import { translateSentences } from '../../core/translate-set.js';
 import { GAMES } from '../games/games.js';
@@ -161,6 +163,7 @@ export async function renderHub(root, ctx, { query = {}, name } = {}) {
         h('span', { class: 'sc-meta' }, `${cards.length} từ · ${lines.length} câu bài khóa`)),
       h('span', { class: 'sc-change' }, 'Đổi', icon('chevron'))),
 
+    tab === 'skills' && bookLink(cards),
     tab === 'skills' ? h('div', { class: 'skill-grid' }, SKILLS.map((k) => {
       const disabled = (k.id === 'speak' && !speechOk() ? 'Tự đánh giá khi đọc' : null);
       const st = stats[k.id];
@@ -183,6 +186,7 @@ export async function renderHub(root, ctx, { query = {}, name } = {}) {
 }
 
 export async function renderSkill(root, ctx, { params, query = {} }) {
+  if (params.skill === 'storybook') return renderBook(root, ctx, query);
   const data = await ctx.loadAll();
   const s = ctx.settings;
   // 'typing' đã gộp vào 'tones' (Pinyin và thanh điệu): link cũ vẫn mở được.
@@ -223,7 +227,7 @@ export async function renderSkill(root, ctx, { params, query = {} }) {
   const pendingHz = recent.pending.map((c) => c.hanzi);
   const now = Date.now();
   const order = (arr, kind) => (kind === 'word'
-    ? freshOrder(arr, 'w', { bonus: (c) => { const st = data.statesById.get(c.id); return (skill.id === 'qa' && pendingIds.has(c.id) ? 20 : 0) + (st && st.due_at <= now ? 0.8 : 0); } })
+    ? freshOrder(arr, 'w', { bonus: (c) => { const st = data.statesById.get(c.id); return (skill.id === 'qa' && pendingIds.has(c.id) ? 20 : 0) + (st && st.due_at <= now ? 0.8 : 0) + (skill.id === 'picture' && wordArt.has(c.hanzi) ? 1.3 : 0); } })
     : kind === 'pair'
       ? freshOrder(arr, 'pair', { key: (p) => `${p.q.zh}|${p.a.zh}`, bonus: (p) => Math.min(3, recentHz.filter((w) => (p.q.zh + p.a.zh).includes(w)).length) * 0.8 + Math.min(3, pendingHz.filter((w) => (p.q.zh + p.a.zh).includes(w)).length) * 3 })
       : freshOrder(arr, 'line', { key: (l) => l.zh }));
