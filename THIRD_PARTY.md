@@ -6,7 +6,8 @@
 | [hanzi-writer-data](https://github.com/chanind/hanzi-writer-data) | Thứ tự nét (tải từ CDN khi dùng); nhận dạng chữ viết (`src/features/ink/ink-data.json`, đường tâm nét đã rút gọn) | Arphic Public License |
 | [hanviet-pinyin-wordlist](https://github.com/ph0ngp/hanviet-pinyin-wordlist) | Âm Hán Việt theo từng cách đọc (trường `hv` trong `data/decomp.json`), dựa trên *Hán Việt tự điển* – Thiều Chửu (1942) | MIT (xem dưới) |
 | [Unicode Unihan](https://www.unicode.org/charts/unihan.html) – `Unihan_Variants.txt` | Đổi chữ giản thể sang phồn thể để tra âm Hán Việt | Unicode License v3 |
-| [Kokoro-82M-v1.1-zh](https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh) (chạy qua sherpa-onnx) | Tạo file tiếng `public/voice/*.mp3` | Apache-2.0 |
+| Giọng thần kinh Microsoft Edge (Xiaoxiao, Yunxi), tạo qua [edge-tts](https://github.com/rany2/edge-tts) | Tạo file tiếng `public/voice/*.mp3` (từ 31/12/2026) | Dịch vụ đọc của Microsoft, không phải mã nguồn mở; chỉ dùng cho app cá nhân |
+| [Kokoro-82M-v1.1-zh](https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh) (chạy qua sherpa-onnx) | Bộ file tiếng cũ, script `scripts/build-voice.py` | Apache-2.0 |
 | [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) (Flat, qua `@iconify-json/fluent-emoji-flat`) | Hình minh họa từ vựng (`src/features/pictures/pics.json`); cờ, chấm màu và vài hình khác tự vẽ | MIT, Copyright (c) Microsoft Corporation |
 
 ## hanviet-pinyin-wordlist – MIT License

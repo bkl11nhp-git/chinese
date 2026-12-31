@@ -37,10 +37,22 @@ function loadVoices() {
 const zhVoices = () => refreshVoices().filter((v) => /^zh[-_](CN|Hans)/i.test(v.lang) || /^cmn/i.test(v.lang));
 // Giọng "vui" của iOS (Eddy, Flo, Grandma…) đọc tiếng Trung kém: xếp sau cùng.
 const NOVELTY = /Eddy|Flo|Grandma|Grandpa|Reed|Rocko|Sandy|Shelley/i;
+// Chất lượng giọng của máy: 2 = giọng thần kinh, đọc chuẩn thanh điệu (Edge "Natural/Online", Google,
+// iOS bản Enhanced/Premium); 0 = giọng tổng hợp đời cũ, đọc sai thanh và ngắt chữ (Windows Huihui,
+// Kangkang, Yaoyao, eSpeak); 1 = còn lại.
+const GOOD = /Natural|Neural|Online|Google|Premium|Enhanced|Siri|高音质|优化/i;
+const POOR = /Huihui|Kangkang|Yaoyao|eSpeak|Desktop|Microsoft/i;
+export const voiceQuality = (v) => (!v ? -1 : NOVELTY.test(v.name) ? 0 : GOOD.test(v.name) ? 2 : POOR.test(v.name) ? 0 : 1);
 function pickVoice() {
   const zh = zhVoices();
-  return zh.find((v) => /Xiaoxiao|Yunxi|Google|Tingting|Ting-Ting|婷婷|Lilian|Yue/i.test(v.name)) || zh.find((v) => !NOVELTY.test(v.name)) || zh[0] || voices.find((v) => /^zh/i.test(v.lang)) || null;
+  const named = (v) => (/Xiaoxiao|Yunxi|Tingting|Ting-Ting|婷婷|Lilian/i.test(v.name) ? 1 : 0);
+  const best = [...zh].sort((a, b) => voiceQuality(b) - voiceQuality(a) || named(b) - named(a))[0];
+  return best || voices.find((v) => /^zh/i.test(v.lang)) || null;
 }
+
+/** Nguồn giọng người học chọn (cài đặt tts_source): auto | file | online | device. */
+let source = 'auto';
+export function setVoiceSource(v) { source = ['file', 'online', 'device'].includes(v) ? v : 'auto'; }
 
 export async function chineseVoice() {
   await loadVoices();
@@ -66,7 +78,11 @@ export async function genderVoice(gender) {
 }
 
 // ---------------------------------------------------------------- giọng đọc trực tuyến (dự phòng)
-const ONLINE = [(t) => `https://dict.youdao.com/dictvoice?le=zh&audio=${encodeURIComponent(t)}`];
+const ONLINE = [
+  (t) => `https://dict.youdao.com/dictvoice?le=zh&audio=${encodeURIComponent(t)}`,
+  (t) => `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=zh-CN&q=${encodeURIComponent(t)}`,
+];
+const onlineUrls = (text) => (navigator.onLine === false ? [] : ONLINE.map((f) => f(text)));
 
 // File tiếng đóng sẵn trong app.
 const VOICE = new Set(VOICE_KEYS.split(' '));
@@ -142,17 +158,23 @@ export function speak(text, rate = 1, { gender = null, onEnd = null, isCancelled
   let ended = false;
   const end = () => { if (!ended) { ended = true; onEnd?.(); } };
   const cancelled = () => my !== token || isCancelled?.();
-  // iPhone / máy không có giọng tiếng Trung: ưu tiên file có sẵn, phát ngay trong lượt chạm.
   const file = voiceUrl(text, gender);
-  if (file && (IOS || !ttsSupported() || (voices.length && !pickVoice()))) {
-    playUrls([file], rate, my, end, () => synth());
-    return Promise.resolve(true);
+  const online = onlineUrls(text);
+  const viaFile = () => playUrls([file], rate, my, end, () => synth());
+  const viaOnline = (then) => playUrls(online, rate, my, end, then);
+  // Chọn nguồn theo cài đặt. "Tự động": file thu sẵn trong app (giọng thần kinh Edge, có giọng nam) → giọng thần kinh
+  // của máy → giọng trực tuyến → giọng máy. Giọng máy đời cũ (Windows Huihui/Kangkang…) đọc sai thanh nên dùng sau cùng.
+  if (source === 'file' && file) { viaFile(); return Promise.resolve(true); }
+  if (source === 'online' && online.length) { viaOnline(file ? viaFile : () => synth()); return Promise.resolve(true); }
+  if (source === 'auto') {
+    if (file) { viaFile(); return Promise.resolve(true); }
+    const good = ttsSupported() && voiceQuality(pickVoice()) >= 2;
+    if (!good && online.length) { viaOnline(() => synth()); return Promise.resolve(true); }
   }
   // iPhone chưa nạp được giọng tiếng Trung: Safari sẽ đọc bằng giọng mặc định của máy (nghe như tiếng Pháp/Anh).
   // Không có file sẵn thì ưu tiên giọng trực tuyến, rồi ghép file từng chữ, cuối cùng mới tới giọng máy.
   if (IOS && !file && !(refreshVoices().length && pickVoice())) {
     const chars = [...voiceText(text)].map((ch) => voiceUrl(ch));
-    const online = navigator.onLine === false ? [] : ONLINE.map((f) => f(text));
     const byChar = chars.length > 1 && chars.length <= 6 && chars.every(Boolean) ? () => playSeq(chars, rate, my, end, () => synth()) : () => synth();
     if (online.length) { playUrls(online, rate, my, end, byChar); return Promise.resolve(true); }
     byChar();

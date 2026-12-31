@@ -7,6 +7,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   cat_enabled: false,
   games_enabled: true,
   tts_rate: 1,
+  tts_source: 'auto',
   pass_threshold: 0.7,
   idle_minutes: 2,
   active_lesson_id: null,

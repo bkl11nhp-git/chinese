@@ -2,6 +2,7 @@
 
 import { createTimer, FLUSH_EVERY_MS } from './core/timer.js';
 import { uuid } from './core/uuid.js';
+import { setVoiceSource } from './ui/speech.js';
 import { sortLessons, lessonStatus, pickActiveLesson } from './core/lessons.js';
 
 export function createContext(repo) {
@@ -11,6 +12,7 @@ export function createContext(repo) {
     async refreshSettings() {
       ctx.settings = await repo.getSettings();
       applyTheme(ctx.settings.theme);
+      setVoiceSource(ctx.settings.tts_source);
       return ctx.settings;
     },
     navigate(path) { location.hash = `#/${path}`; },

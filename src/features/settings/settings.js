@@ -5,7 +5,7 @@ import { syncContent } from '../../content.js';
 import { loadAccount, resetSyncState } from '../../sync.js';
 import { toCsv } from '../../core/csv.js';
 import { applyTheme } from '../../app.js';
-import { chineseVoice, ttsSupported, RATES, speak, audioStatus } from '../../ui/speech.js';
+import { chineseVoice, ttsSupported, RATES, speak, audioStatus, voiceQuality } from '../../ui/speech.js';
 import { setFeedbackEnabled } from '../../ui/feedback.js';
 import { icon } from '../../ui/icons.js';
 import { askPermission, notifyPermission, testNotification, syncPushSubscription } from '../../reminder.js';
@@ -109,6 +109,8 @@ export async function render(root, ctx) {
       switchRow('games_enabled', 'Trò chơi cuối buổi học', 'Một trò nối cặp ngắn'),
       switchRow('ime_inline', 'Gõ pinyin ra chữ Hán', 'Gõ pinyin trong ô chữ, chạm chữ gợi ý để chèn'),
       switchRow('lookup_fab', 'Nút tra cứu nổi', 'Tra nhanh một từ ở mọi trang'),
+      selectRow('tts_source', 'Giọng đọc', voice ? `Giọng của máy: ${voice.name}${voiceQuality(voice) >= 2 ? '' : ' (chưa chuẩn)'}` : 'Máy chưa có giọng tiếng Trung',
+        [['auto', 'Tự động (giọng chuẩn nhất)'], ['file', 'Giọng thu sẵn trong app'], ['online', 'Giọng trực tuyến'], ['device', 'Giọng của máy']]),
       (() => {
         const out = h('span', { class: 'hint', 'aria-live': 'polite' });
         const test = () => {
@@ -119,7 +121,7 @@ export async function render(root, ctx) {
         };
         return h('div', { class: 'form-row' }, h('label', {}, 'Thử tiếng', out), h('div', {}, h('button', { class: 'btn tinted', type: 'button', onclick: test }, icon('speaker'), '你好')));
       })(),
-      selectRow('tts_rate', 'Tốc độ đọc', voice ? `Giọng: ${voice.name}` : 'Thiết bị chưa có giọng đọc tiếng Trung', RATES.map((r) => [r, `${r}×`]), Number),
+      selectRow('tts_rate', 'Tốc độ đọc', null, RATES.map((r) => [r, `${r}×`]), Number),
       h('div', { class: 'form-row' }, h('label', { for: 'set-remind-on' }, 'Thông báo nhắc học', h('span', { class: 'hint' }, notifyPermission() === 'denied' ? 'Trình duyệt đang chặn thông báo' : notifyPermission() === 'unsupported' ? 'Trình duyệt không hỗ trợ' : 'Khi hôm nay chưa học')),
         h('div', {}, h('input', { id: 'set-remind-on', type: 'checkbox', class: 'switch', checked: !!s.reminder_enabled && notifyPermission() === 'granted', disabled: notifyPermission() === 'unsupported', onchange: async (e) => {
           if (e.target.checked) {
